@@ -16,7 +16,7 @@ final class ArtifactDocumentValidator
     public const MAX_DEPTH = 32;
     public const MAX_NODES = 5000;
     public const MAX_JSONATA = 4096;
-    public const MAX_REDUCER = 32 * 1024;
+    public const MAX_REDUCER = 64 * 1024;
     public const MAX_SHADER_SOURCE = 32 * 1024;
     /** GLB embarqué en base64 (attribut `glb` / `src` data:model/gltf-binary de sonic-3d). */
     public const MAX_GLB_BASE64 = 300 * 1024;
@@ -1282,7 +1282,7 @@ final class ArtifactDocumentValidator
                     if (!\is_string($reducer) || $reducer === '') {
                         $errors[] = ['path' => $path.'/stores/'.$name.'/reducer', 'message' => 'reducer requis.'];
                     } elseif (\strlen($reducer) > self::MAX_REDUCER) {
-                        $errors[] = ['path' => $path.'/stores/'.$name.'/reducer', 'message' => 'reducer trop long (max 32 Ko).'];
+                        $errors[] = ['path' => $path.'/stores/'.$name.'/reducer', 'message' => sprintf('reducer trop long (max %d Ko).', intdiv(self::MAX_REDUCER, 1024))];
                     }
                 }
             }

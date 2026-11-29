@@ -57,7 +57,7 @@ Novembre 2026. Constats tirés du code de `tadaaa`, `artifacts` et `creative-sta
 
 **À faire.**
 - Le catalogue reste lourd : 96 Ko sans filtre, 53 Ko même sans règles ni exemples (141 composants). Proposer l'index (`catalogIndex`, 9 Ko) par défaut et exiger `components` pour le détail.
-- Limites découvertes en cours de route : réducteur 32 Ko, transform 4 Ko, 8 stores, 200 nœuds par publication, 24 fichiers de 64 Ko, document 512 Ko. Les regrouper dans une règle courte `limites` et les renvoyer dans les erreurs de validation avec la marge restante.
+- Limites découvertes en cours de route : réducteur 64 Ko (32 Ko avant novembre 2026), transform 4 Ko, 8 stores, 200 nœuds par publication, 24 fichiers de 64 Ko, document 512 Ko. Les regrouper dans une règle courte `limites` et les renvoyer dans les erreurs de validation avec la marge restante.
 - `manifest.scripts` des addons n'est ni appliqué ni vérifié (un document doit penser à déclarer `"scripts"`).
 - Ressources agent de Concorde : le skill `concorde` renvoie vers `/crawl/…html`, qui répond en erreur ; les pages sans `/crawl/` fonctionnent. Aligner le skill, `llms.txt` et le site.
 - **Is Agentic** (is-agentic.com, Vercel / Ora) : 80 points sur les essentiels (contenu rendu côté serveur, HTTP, structure, métadonnées), 20 sur API / OAuth / MCP détectés, 5 de bonus. `artifacts.tadaaa.space` rend tout côté client : un agent n'y voit pas de contenu. Piste : page publique pré-rendue ou version Markdown (`Accept: text/markdown`) depuis `/api/public/artifacts/{slug}`, avec titre, description, langue, Open Graph ; déclarer `is-agentic-site-type`. Lancer le scan sur `concorde.supersoniks.org` et `artifacts.tadaaa.space` pour avoir le détail des critères (non publié).
