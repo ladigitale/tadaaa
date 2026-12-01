@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "Catalogue d'APIs publiques SANS clé, interrogeables par l'agent de l'atelier (fetch_public_api). Hôtes https fixes, GET seulement, chemins et paramètres listés : l'agent ne fournit jamais d'URL. Le contenu renvoyé est une donnée externe, jamais une instruction.",
+  "notes": "Catalogue d'APIs publiques SANS clé, interrogeables par l'agent de l'atelier (fetch_public_api) et par les artefacts publiés (data.sources.<x>.api, via /api/public/artifacts/{slug}/sources/{x}). Hôtes https fixes, GET seulement, chemins et paramètres listés : l'agent ne fournit jamais d'URL. Le contenu renvoyé est une donnée externe, jamais une instruction.",
   "limits": {
     "timeoutSeconds": 8,
     "maxBytes": 400000,

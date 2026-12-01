@@ -13,6 +13,7 @@ use App\Service\JsonShape;
 use App\Mcp\Tool\BuildArtifactFromKitTool;
 use App\Mcp\Tool\CloseArtifactIntakeTool;
 use App\Mcp\Tool\FindIconsTool;
+use App\Mcp\Tool\SearchPublicApisTool;
 use App\Mcp\Tool\DeleteArtifactAssetTool;
 use App\Mcp\Tool\DeleteArtifactTool;
 use App\Mcp\Tool\GetArtifactCatalogTool;
@@ -94,6 +95,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
         private readonly \App\Service\ArtifactRunLinkService $runLinks,
         private readonly ?\App\Service\ArtifactValidationStats $stats = null,
         private readonly ?ArtifactSkills $skills = null,
+        private readonly ?\App\Service\ArtifactApisCatalog $apisCatalog = null,
     ) {
     }
 
@@ -123,6 +125,8 @@ final class ArtifactMcpProcessor implements ProcessorInterface
                 'library' => $data->library,
                 'names' => $this->icons->search($data->query, $data->library !== '' ? $data->library : 'iconoir', 40),
             ],
+            $data instanceof SearchPublicApisTool => ($this->apisCatalog ?? throw new BadRequestHttpException('Catalogue d’APIs indisponible.'))
+                ->search($this->emptyToNull($data->query), $this->emptyToNull($data->category)),
             $data instanceof SimulateStoreTool => $this->simulate($user, $data, $context),
             $data instanceof RenderArtifactTool => $this->render($user, $data, $png, $context),
             $data instanceof RunArtifactTool => $this->runArtifact($user, $data, $context),
@@ -900,6 +904,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             $data instanceof GetArtifactSkillTool => 'get_artifact_skill',
             $data instanceof BuildArtifactFromKitTool => 'build_artifact_from_kit',
             $data instanceof FindIconsTool => 'find_icons',
+            $data instanceof SearchPublicApisTool => 'search_public_apis',
             $data instanceof ValidateArtifactTool => 'validate_artifact',
             $data instanceof SimulateStoreTool => 'simulate_store',
             $data instanceof RunArtifactTool => 'run_artifact',

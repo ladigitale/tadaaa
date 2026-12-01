@@ -62,6 +62,13 @@ framework:
             limit: 120
             interval: '1 minute'
             lock_factory: null
+        # Sources d'API des artefacts (data.sources.<x>.api) : par IP ; les réponses sont en cache par URL,
+        # l'API tierce ne voit donc qu'un appel par jeu de paramètres et par période de cache.
+        artifacts_api_sources:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+            lock_factory: null
         # Lieux partagés (data.places) : poser, supprimer, signaler ; plafond quotidien par IP dans ArtifactPlaceService.
         artifacts_places:
             policy: sliding_window

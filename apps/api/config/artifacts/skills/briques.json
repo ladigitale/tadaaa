@@ -1,8 +1,8 @@
 {
   "_comment": "Skills « briques » générées par ArtifactSkills : une par famille de composants. Corps = règles du catalogue (rules) + description de chaque composant des addons (addons) + composants nommés (components). Servies en skill://briques/<name>/SKILL.md. Les descriptions disent QUAND lire la skill.",
   "briques": [
-    {"name": "donnees", "rules": ["donnees", "fichiers"], "components": ["sonic-store", "sonic-action", "sonic-jsonata", "sonic-value", "sonic-if", "sonic-states", "sonic-subscriber"], "skills": ["design", "multivue"],
-     "description": "DataProviders, stores et réducteurs JSONata, transforms, sources : déclarer data.stores / transforms / sources, lire (dataProvider + key), écrire (sonic-action, radios), textes fixes et dynamiques, gros réducteurs en files @file. À lire avant tout artefact qui a un état, un compteur, un score ou un choix."},
+    {"name": "donnees", "rules": ["donnees", "fichiers", "apis"], "components": ["sonic-store", "sonic-action", "sonic-jsonata", "sonic-value", "sonic-if", "sonic-states", "sonic-subscriber"], "skills": ["design", "multivue"],
+     "description": "DataProviders, stores et réducteurs JSONata, transforms, sources : déclarer data.stores / transforms / sources, lire (dataProvider + key), écrire (sonic-action, radios), textes fixes et dynamiques, gros réducteurs en files @file, données vivantes d'une API publique (data.sources.<x>.api : météo, séismes, Wikipédia…). À lire avant tout artefact qui a un état, un compteur, un score, un choix ou des données réelles."},
     {"name": "listes", "rules": ["listes"], "components": ["sonic-list", "sonic-queue", "sonic-table"], "skills": ["outil", "dashboard"],
      "description": "Listes de longueur variable en SDUI : sonic-list + gabarit <template>, data-bind et ::prop, filtres et tris par transform JSONata, liste vide, pagination. À lire avant d'afficher des cartes, des lignes, des résultats ou un classement."},
     {"name": "navigation", "rules": ["navigation", "transitions", "page", "alertes"], "components": ["sonic-menu", "sonic-menu-item", "sonic-modal", "sonic-pop", "sonic-notify", "sonic-toast"], "skills": ["multivue", "design"],

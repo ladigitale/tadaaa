@@ -53,7 +53,8 @@ final class ArtifactDataService
         }
 
         foreach ($sources as $sourceKey => $src) {
-            if (!\is_array($src)) {
+            // Source d'API (ArtifactApiSourceService) : aucune collection derrière.
+            if (!\is_array($src) || isset($src['api'])) {
                 continue;
             }
             $name = $src['collection'] ?? (is_string($sourceKey) ? $sourceKey : null);

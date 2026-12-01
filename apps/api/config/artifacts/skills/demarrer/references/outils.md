@@ -7,6 +7,7 @@ Lecture seule (sans effet) : marquées `readOnlyHint` dans les annotations des o
 - `get_artifact_catalog` : composants autorisés, enveloppe, règles (`rules=[…]`), kits, recettes, exemples.
 - `find_icons` : noms exacts d'icônes (`iconoir` par défaut, `heroicons`).
 - `search_resources` / `get_resource` : bibliothèque (shaders, modèles, sons, images, données).
+- `search_public_apis` : APIs publiques sans clé (météo, séismes, Wikipédia, musées…) qu'une page interroge en direct par `data.sources.<x> = {api, endpoint, params, vary?}` (règle `apis`).
 - `list_artifacts`, `list_datasets`, `activate_dataset` : artefacts accessibles et jeu cloud actif.
 
 ## Écrire
