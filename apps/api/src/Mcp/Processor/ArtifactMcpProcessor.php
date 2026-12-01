@@ -271,7 +271,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
         }
 
         $result = null;
-        if ($tool->title !== null || $tool->visibility !== null || $tool->description !== null || $tool->tags !== null) {
+        if ($tool->title !== null || $tool->visibility !== null || $tool->description !== null || $tool->tags !== null || $this->emptyToNull($tool->newSlug) !== null) {
             $patch = [];
             if ($tool->title !== null) {
                 $patch['title'] = $tool->title;
@@ -285,7 +285,15 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             if ($tool->tags !== null) {
                 $patch['tags'] = $tool->tags;
             }
+            $newSlug = $this->emptyToNull($tool->newSlug);
+            if ($newSlug !== null) {
+                $patch['slug'] = $newSlug;
+            }
             $result = $this->artifacts->patch($user, $idOrSlug, $patch);
+            if ($newSlug !== null) {
+                // Les ops / edits / document qui suivent visent l'artefact sous sa nouvelle adresse.
+                $idOrSlug = (string) $result['slug'];
+            }
         }
 
         if (\is_array($tool->document) && $tool->document !== []) {
@@ -325,7 +333,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
         }
 
         if ($result === null) {
-            throw new BadRequestHttpException('Rien à mettre à jour (document, ops, opsFrom, edits, fetch, title, visibility ou description).');
+            throw new BadRequestHttpException('Rien à mettre à jour (document, ops, opsFrom, edits, fetch, title, visibility, description ou newSlug).');
         }
 
         $out = [
