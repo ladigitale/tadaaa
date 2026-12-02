@@ -144,12 +144,15 @@ final class PublicArtifactController extends AbstractController
 
         // Objets vides du document (`\stdClass`) gardés en `{}`.
         $response = $this->json($result['body'], 200, [], ['preserve_empty_objects' => true]);
+        // Brouillon (réservé aux membres) : jamais en cache. Version publiée : `no-cache` = toujours
+        // revalidée par l'ETag (304 sans corps si rien n'a changé), pour qu'une mise à jour
+        // (update_artifact, promote_artifact) se voie dès le chargement suivant. Posé avant le 304,
+        // qui reprend la même politique.
+        $response->headers->set('Cache-Control', ($result['body']['draft'] ?? false) ? 'private, no-store' : 'public, no-cache');
         $response->setEtag($result['etag']);
         if ($response->isNotModified($request)) {
             return $response;
         }
-        // Brouillon (réservé aux membres) : jamais en cache partagé.
-        $response->headers->set('Cache-Control', ($result['body']['draft'] ?? false) ? 'private, no-store' : 'public, max-age=30');
         $response->headers->set('ETag', $result['etag']);
 
         return $response;

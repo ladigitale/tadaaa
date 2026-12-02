@@ -33,6 +33,18 @@
 	@embed_hashed path /embed/chunks/* /embed/assets/*
 	header @embed_hashed Cache-Control "public, max-age=31536000, immutable"
 
+	# Coquille du viewer (index.html servi pour /, /<slug>, /admin…, et les pages .html) : toujours
+	# revalidée (ETag / Last-Modified, 304 sans corps), sinon le navigateur la garde par heuristique
+	# et charge d'anciens bundles après un déploiement. Les bundles /assets/* portent leur hash : immuables.
+	@shell {
+		not path_regexp \.[^/]*$
+	}
+	header @shell Cache-Control "no-cache"
+	@html_page path *.html
+	header @html_page Cache-Control "no-cache"
+	@hashed_assets path /assets/*
+	header @hashed_assets Cache-Control "public, max-age=31536000, immutable"
+
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
