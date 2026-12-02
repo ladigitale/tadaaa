@@ -62,7 +62,7 @@ Un `.woff2` envoyé comme asset se déclare au niveau du document :
 
 `weight` accepte une valeur (`"400"`) ou une plage (`"100 900"`, police variable). 4 polices au plus. `src` est toujours une référence `@asset:` (jamais d'URL libre). Le viewer écrit les `@font-face` ; les styles utilisent ensuite `font-family: 'Mon Titre', sans-serif`. Le navigateur charge une police sans authentification : l'artefact doit être lisible par lien ou public.
 
-**Déploiement** : la CSP du viewer (`deploy/cohost/artifacts.caddy`, directive `font-src`) doit autoriser l'hôte de l'API pour que le navigateur charge ces polices. Ce fichier n'est pas modifié par ce changement : à décider au déploiement.
+**Déploiement** : la CSP du viewer (`deploy/cohost/artifacts.caddy`, directive `font-src`) autorise l'hôte de l'API (`API_SERVER_NAME`) : c'est de là que le navigateur charge ces polices.
 
 ## Non couvert pour l'instant
 
