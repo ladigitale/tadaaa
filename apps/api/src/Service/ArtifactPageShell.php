@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+/**
+ * Coquille HTML d'une page d'artefact (`artifacts.tadaaa.space/<slug>`) : le vrai `index.html` du viewer, servi
+ * à tous (visiteurs, moteurs de recherche, robots d'aperçu), avec l'identité de l'artefact écrite dans le HTML
+ * au lieu de celle du site Artefacts : titre, description, URL canonique, Open Graph / Twitter, données
+ * structurées, couleur du navigateur, et un contenu lisible sans JavaScript (titre, description, image) aux
+ * couleurs de l'artefact, retiré par le viewer au démarrage (`#static-intro`). Les balises écrites ici portent
+ * `data-artifact-page` et `<title>` le titre du site (`data-site-title`) : le viewer les retire et rend celui-ci
+ * quand on quitte l'artefact sans recharger (`clearAppIdentity`).
+ *
+ * Fonctions pures (aucun accès au disque ni à la base) : le contrôleur fournit `index.html` et les métadonnées.
+ */
+final class ArtifactPageShell
+{
+    private const COLOR = '/^(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%\s\/deg+-]{1,60}\))$/';
+
+    /**
+     * @param array{
+     *   title: string,
+     *   description: string,
+     *   url: string,
+     *   image: string,
+     *   imageAlt: string,
+     *   imageSize?: ?array{0: int, 1: int},
+     *   icon?: ?string,
+     *   indexable: bool,
+     *   colors?: ?array{bg: string, ink: ?string},
+     *   updatedAt?: ?string,
+     *   siteUrl: string,
+     *   type?: string,
+     * } $page
+     */
+    public static function render(string $indexHtml, array $page): string
+    {
+        $esc = static fn (string $s): string => htmlspecialchars($s, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+        $title = $page['title'];
+        $description = $page['description'];
+
+        // Identité du site retirée : titre, description, canonique, Open Graph / Twitter, données structurées.
+        $siteTitle = preg_match('#<title>(.*?)</title>#s', $indexHtml, $m) === 1 ? html_entity_decode($m[1], \ENT_QUOTES | \ENT_HTML5, 'UTF-8') : 'Artefacts';
+        $html = preg_replace('#<title>.*?</title>#s', '<title data-site-title="'.$esc($siteTitle).'">'.$esc($title).'</title>', $indexHtml, 1) ?? $indexHtml;
+        $html = preg_replace([
+            // Valeurs entre guillemets lues en entier : une description peut contenir `>` (« /<slug> »).
+            '#\s*<meta\s+name="description"(?:"[^"]*"|[^">])*>#i',
+            '#\s*<link\s+rel="canonical"(?:"[^"]*"|[^">])*>#i',
+            '#\s*<meta\s+(?:property|name)="(?:og|twitter):[^"]*"(?:"[^"]*"|[^">])*>#i',
+            '#\s*<meta\s+name="theme-color"(?:"[^"]*"|[^">])*>#i',
+            // Jumeau markdown du site (/index.md) : il décrit Artefacts, pas cet artefact.
+            '#\s*<link\s+rel="alternate"\s+type="text/markdown"(?:"[^"]*"|[^">])*>#i',
+            '#\s*<!--[^>]*[Dd]onnées structurées[^>]*-->#',
+            '#\s*<script\s+type="application/ld\+json">.*?</script>#s',
+        ], '', $html) ?? $html;
+
+        $meta = [
+            ['name', 'description', $description],
+            ['property', 'og:type', 'website'],
+            ['property', 'og:site_name', 'Artefacts'],
+            ['property', 'og:title', $title],
+            ['property', 'og:description', $description],
+            ['property', 'og:url', $page['url']],
+            ['property', 'og:image', $page['image']],
+            ['property', 'og:image:alt', $page['imageAlt']],
+            ['name', 'twitter:card', 'summary_large_image'],
+            ['name', 'twitter:title', $title],
+            ['name', 'twitter:description', $description],
+            ['name', 'twitter:image', $page['image']],
+            ['name', 'twitter:image:alt', $page['imageAlt']],
+        ];
+        if (($size = $page['imageSize'] ?? null) !== null) {
+            $meta[] = ['property', 'og:image:width', (string) $size[0]];
+            $meta[] = ['property', 'og:image:height', (string) $size[1]];
+        }
+        $colors = self::safeColors($page['colors'] ?? null);
+        $meta[] = ['name', 'theme-color', $colors['bg'] ?? '#111111'];
+        if (!$page['indexable']) {
+            $meta[] = ['name', 'robots', 'noindex'];
+        }
+
+        $head = "\n";
+        foreach ($meta as [$attr, $name, $content]) {
+            $head .= '    <meta '.$attr.'="'.$name.'" content="'.$esc($content).'" data-artifact-page />'."\n";
+        }
+        $head .= '    <link rel="canonical" href="'.$esc($page['url']).'" data-artifact-page />'."\n";
+        if (($icon = $page['icon'] ?? null) !== null) {
+            $head .= '    <link rel="icon" href="'.$esc($icon).'" data-artifact-page />'."\n";
+        }
+        if ($colors['bg'] !== null) {
+            // Couleurs de l'artefact dès la première image (avant le viewer) : plus d'éclair aux couleurs du site.
+            $head .= '    <style data-artifact-page>:root{background-color:'.$colors['bg'].'}</style>'."\n";
+        }
+        $head .= '    <script type="application/ld+json" data-artifact-page>'.self::jsonLd($page).'</script>'."\n";
+        $html = preg_replace('#\s*</head>#', $head.'  </head>', $html, 1) ?? $html;
+
+        // Contenu lisible sans JavaScript (moteurs, lecteurs, agents) : remplace celui du site.
+        $style = 'max-width:44rem;margin:0 auto;padding:2.5rem 1rem;font-family:system-ui,sans-serif;line-height:1.6'
+            .($colors['ink'] !== null ? ';color:'.$colors['ink'] : '');
+        $intro = '<main id="static-intro" style="'.$esc($style).'">'
+            .'<h1>'.$esc($title).'</h1>'
+            .($description !== '' ? '<p>'.$esc($description).'</p>' : '')
+            .'<p><img src="'.$esc($page['image']).'" alt="'.$esc($page['imageAlt']).'" width="600" style="max-width:100%;height:auto" /></p>'
+            .'<p><a href="'.$esc($page['siteUrl']).'/" style="color:inherit">Artefacts</a></p>'
+            .'</main>';
+
+        return preg_replace('#<main id="static-intro".*?</main>#s', $intro, $html, 1) ?? $html;
+    }
+
+    /**
+     * Fond et encre de page déclarés par le document : `icon.background`, sinon le style (`background`, `color`)
+     * de la racine de la vue par défaut, deux niveaux au plus (même règle que le viewer, `page-color.ts`).
+     *
+     * @return ?array{bg: string, ink: ?string}
+     */
+    public static function documentColors(mixed $document): ?array
+    {
+        if (!\is_array($document)) {
+            return null;
+        }
+        $views = \is_array($document['views'] ?? null) ? array_values($document['views']) : [];
+        $view = null;
+        foreach ($views as $v) {
+            if (\is_array($v) && ($v['id'] ?? null) === ($document['defaultView'] ?? null)) {
+                $view = $v;
+                break;
+            }
+        }
+        $view ??= \is_array($views[0] ?? null) ? $views[0] : null;
+        $level = \is_array($view['root'] ?? null) ? [$view['root']] : [];
+        for ($depth = 0; $depth < 3 && $level !== []; ++$depth) {
+            $next = [];
+            foreach (\array_slice($level, 0, 8) as $node) {
+                if (!\is_array($node)) {
+                    continue;
+                }
+                $style = \is_array($node['attributes'] ?? null) && \is_string($node['attributes']['style'] ?? null) ? $node['attributes']['style'] : '';
+                $bg = self::styleColor($style, 'background');
+                if ($bg !== null) {
+                    return ['bg' => $bg, 'ink' => self::styleColor($style, 'color')];
+                }
+                if (\is_array($node['nodes'] ?? null)) {
+                    array_push($next, ...array_values($node['nodes']));
+                }
+            }
+            $level = $next;
+        }
+        $iconBg = \is_array($document['icon'] ?? null) && \is_string($document['icon']['background'] ?? null) ? trim($document['icon']['background']) : '';
+
+        return preg_match(self::COLOR, $iconBg) === 1 ? ['bg' => $iconBg, 'ink' => null] : null;
+    }
+
+    private static function styleColor(string $style, string $prop): ?string
+    {
+        $re = $prop === 'color' ? '/(?:^|;)\s*color\s*:\s*([^;]+)/i' : '/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i';
+        if (preg_match($re, $style, $m) !== 1) {
+            return null;
+        }
+        $v = trim(preg_replace('/\s*!important$/i', '', $m[1]) ?? '');
+
+        return preg_match(self::COLOR, $v) === 1 ? $v : null;
+    }
+
+    /**
+     * @param ?array{bg?: mixed, ink?: mixed} $colors
+     *
+     * @return array{bg: ?string, ink: ?string}
+     */
+    private static function safeColors(?array $colors): array
+    {
+        $ok = static fn (mixed $c): ?string => \is_string($c) && preg_match(self::COLOR, $c) === 1 ? $c : null;
+        $bg = $ok($colors['bg'] ?? null);
+        $ink = $ok($colors['ink'] ?? null);
+        if ($bg !== null && $ink === null) {
+            $ink = self::isDark($bg) ? '#f2efe8' : null;
+        }
+
+        return ['bg' => $bg, 'ink' => $ink];
+    }
+
+    private static function isDark(string $color): bool
+    {
+        if (preg_match('/^#([0-9a-f]{3,8})$/i', $color, $m) === 1) {
+            $hex = \strlen($m[1]) < 6 ? implode('', array_map(static fn (string $c): string => $c.$c, str_split(substr($m[1], 0, 3)))) : $m[1];
+            [$r, $g, $b] = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+        } elseif (preg_match('/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i', $color, $m) === 1) {
+            [$r, $g, $b] = [(float) $m[1], (float) $m[2], (float) $m[3]];
+        } else {
+            return false;
+        }
+
+        return (0.2126 * $r + 0.7152 * $g + 0.0722 * $b) / 255 < 0.5;
+    }
+
+    /** Données structurées (bloc JSON non exécuté, compatible avec la CSP sans script en ligne). */
+    private static function jsonLd(array $page): string
+    {
+        $data = array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => $page['type'] ?? 'CreativeWork',
+            'name' => $page['title'],
+            'description' => $page['description'] !== '' ? $page['description'] : null,
+            'url' => $page['url'],
+            'image' => $page['image'],
+            'inLanguage' => 'fr',
+            'dateModified' => $page['updatedAt'] ?? null,
+            'isAccessibleForFree' => true,
+            'isPartOf' => ['@type' => 'WebSite', 'name' => 'Artefacts', 'url' => $page['siteUrl'].'/'],
+        ], static fn (mixed $v): bool => $v !== null);
+
+        return (string) json_encode($data, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_HEX_TAG | \JSON_HEX_AMP);
+    }
+}
