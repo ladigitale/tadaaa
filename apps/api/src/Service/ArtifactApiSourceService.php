@@ -40,8 +40,18 @@ final class ArtifactApiSourceService
      */
     public function read(string $slug, ?string $linkToken, ?User $user, string $name, array $visitor): mixed
     {
-        $src = $this->declaredSource($slug, $linkToken, $user, $name);
+        return $this->fetch($this->declaredSource($slug, $linkToken, $user, $name), $visitor);
+    }
 
+    /**
+     * Appelle l'API d'une déclaration de source (`{api, endpoint, params, pathParams, vary}`), sans contrôle
+     * d'accès : réservé à une déclaration déjà lue (document en ligne, ou rendu d'un brouillon).
+     *
+     * @param array<string, mixed> $src
+     * @param array<string, mixed> $visitor valeurs des paramètres de `vary`
+     */
+    public function fetch(array $src, array $visitor = []): mixed
+    {
         try {
             $built = $this->catalog->buildSourceUrl($src, $visitor);
         } catch (\InvalidArgumentException $e) {
