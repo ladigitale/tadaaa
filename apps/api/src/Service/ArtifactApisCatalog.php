@@ -22,6 +22,15 @@ final class ArtifactApisCatalog
     /** Au-delà, la recherche renvoie un index compact plutôt que le détail des endpoints. */
     private const DETAIL_MAX = 6;
 
+    /** Clés d'une source d'API d'artefact (`data.sources.<x>`). */
+    public const SOURCE_KEYS = ['api', 'endpoint', 'pathParams', 'params', 'vary', 'key', 'refresh'];
+
+    /** Paramètres réglables par le visiteur (`vary`) dans une source. */
+    public const MAX_VARY = 8;
+
+    /** Chemin de DataProvider d'un paramètre de `vary` (ex. `geo.lat`, `choix.ville`). */
+    private const DP_PATH = '/^[A-Za-z_$][A-Za-z0-9_$-]{0,63}(\.[A-Za-z0-9_$-]{1,64}){0,7}$/';
+
     /** @var array<string, mixed> */
     private array $data;
 
@@ -171,6 +180,118 @@ final class ArtifactApisCatalog
         }
 
         return ['url' => $url, 'host' => $base['host']];
+    }
+
+    /**
+     * Erreurs d'une source d'API d'artefact (`data.sources.<x>` avec `api`) :
+     * `{api, endpoint, pathParams?, params?, vary?: {param: "dp.chemin"}, key?, refresh?}`.
+     * Les valeurs fixes sont vérifiées comme celles de l'agent ; un paramètre obligatoire peut venir de `vary`.
+     *
+     * @param array<string, mixed> $src
+     *
+     * @return list<string>
+     */
+    public function validateSource(array $src): array
+    {
+        $apiId = $src['api'] ?? null;
+        $endpointId = $src['endpoint'] ?? null;
+        if (!\is_string($apiId) || !isset($this->apis()[$apiId])) {
+            return [sprintf('api inconnue (catalogue : %s).', implode(', ', $this->ids()))];
+        }
+        $endpoint = \is_string($endpointId) ? ($this->apis()[$apiId]['endpoints'][$endpointId] ?? null) : null;
+        if (!\is_array($endpoint)) {
+            return [sprintf('endpoint inconnu pour %s (disponibles : %s).', $apiId, implode(', ', array_keys($this->apis()[$apiId]['endpoints'] ?? [])))];
+        }
+
+        $errors = [];
+        foreach (array_keys($src) as $key) {
+            if (!\in_array($key, self::SOURCE_KEYS, true)) {
+                $errors[] = sprintf('clé « %s » non autorisée dans une source d’API (%s).', $key, implode(', ', self::SOURCE_KEYS));
+            }
+        }
+        $pathNames = array_values(array_filter((array) ($endpoint['pathParams'] ?? []), 'is_string'));
+        $paramNames = array_values(array_filter((array) ($endpoint['params'] ?? []), 'is_string'));
+        foreach (['pathParams', 'params'] as $section) {
+            if (isset($src[$section]) && (!\is_array($src[$section]) || array_is_list($src[$section]) && $src[$section] !== [])) {
+                $errors[] = $section.' doit être un objet.';
+            }
+        }
+        $vary = $src['vary'] ?? [];
+        if (!\is_array($vary) || (array_is_list($vary) && $vary !== [])) {
+            $errors[] = 'vary doit être un objet {paramètre: "dp.chemin"}.';
+            $vary = [];
+        }
+        if (\count($vary) > self::MAX_VARY) {
+            $errors[] = sprintf('vary : %d paramètres au plus.', self::MAX_VARY);
+        }
+        foreach ($vary as $name => $dpPath) {
+            if (!\in_array((string) $name, [...$pathNames, ...$paramNames], true)) {
+                $errors[] = sprintf('vary.%s : paramètre inconnu de %s/%s.', $name, $apiId, $endpointId);
+            }
+            if (!\is_string($dpPath) || !preg_match(self::DP_PATH, $dpPath)) {
+                $errors[] = sprintf('vary.%s : chemin de DataProvider attendu (ex. "geo.lat").', $name);
+            }
+        }
+        if ($errors !== []) {
+            return $errors;
+        }
+
+        // Valeurs fixes vérifiées par buildUrl ; un paramètre de vary absent des valeurs fixes reçoit une valeur
+        // d'essai (« 0 » passe toutes les règles), le visiteur fournira la vraie.
+        $pathParams = \is_array($src['pathParams'] ?? null) ? $src['pathParams'] : [];
+        $params = \is_array($src['params'] ?? null) ? $src['params'] : [];
+        foreach (array_keys($vary) as $name) {
+            $name = (string) $name;
+            if (\in_array($name, $pathNames, true)) {
+                $pathParams[$name] ??= '0';
+            } else {
+                $params[$name] ??= '0';
+            }
+        }
+        try {
+            $this->buildUrl($apiId, $endpointId, $pathParams, $params);
+        } catch (\InvalidArgumentException $e) {
+            $errors[] = $e->getMessage();
+        }
+
+        return $errors;
+    }
+
+    /**
+     * URL d'une source d'API déclarée (déjà validée), avec les valeurs du visiteur pour les seuls paramètres
+     * listés dans `vary` (les autres sont ignorés ; une valeur vide garde la valeur fixe du document).
+     *
+     * @param array<string, mixed> $src
+     * @param array<string, mixed> $visitor
+     *
+     * @return array{url: string, host: string}
+     */
+    public function buildSourceUrl(array $src, array $visitor): array
+    {
+        $apiId = (string) ($src['api'] ?? '');
+        $endpointId = (string) ($src['endpoint'] ?? '');
+        $endpoint = $this->apis()[$apiId]['endpoints'][$endpointId] ?? null;
+        if (!\is_array($endpoint)) {
+            throw new \InvalidArgumentException('Source d’API inconnue.');
+        }
+        $pathNames = array_values(array_filter((array) ($endpoint['pathParams'] ?? []), 'is_string'));
+        $pathParams = \is_array($src['pathParams'] ?? null) ? $src['pathParams'] : [];
+        $params = \is_array($src['params'] ?? null) ? $src['params'] : [];
+        $vary = \is_array($src['vary'] ?? null) ? $src['vary'] : [];
+        foreach (array_keys($vary) as $name) {
+            $name = (string) $name;
+            $value = $visitor[$name] ?? null;
+            if ($value === null || $value === '' || \is_array($value)) {
+                continue;
+            }
+            if (\in_array($name, $pathNames, true)) {
+                $pathParams[$name] = $value;
+            } else {
+                $params[$name] = $value;
+            }
+        }
+
+        return $this->buildUrl($apiId, $endpointId, $pathParams, $params);
     }
 
     /** @return array<string, array<string, mixed>> */

@@ -96,4 +96,70 @@ final class ArtifactApisCatalogTest extends TestCase
 
         self::assertSame(0, $this->catalog->search('zzzinconnu')['count']);
     }
+
+    public function testValidatesArtifactSource(): void
+    {
+        $ok = [
+            'api' => 'open-meteo', 'endpoint' => 'forecast',
+            'params' => ['current' => 'temperature_2m', 'timezone' => 'auto'],
+            'vary' => ['latitude' => 'geo.lat', 'longitude' => 'geo.lon'],
+            'key' => 'current', 'refresh' => 600,
+        ];
+        self::assertSame([], $this->catalog->validateSource($ok));
+        // Chemin de page variable : wikipedia, titre pris dans un champ.
+        self::assertSame([], $this->catalog->validateSource(['api' => 'wikipedia-fr', 'endpoint' => 'summary', 'vary' => ['title' => 'choix.titre']]));
+        // Valeur fixe d'un paramètre obligatoire, sans vary.
+        self::assertSame([], $this->catalog->validateSource(['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['latitude' => '48.85', 'longitude' => '2.35']]));
+    }
+
+    /** @return iterable<string, array{array<string, mixed>}> */
+    public static function rejectedSources(): iterable
+    {
+        yield 'api inconnue' => [['api' => 'evil', 'endpoint' => 'x']];
+        yield 'endpoint inconnu' => [['api' => 'open-meteo', 'endpoint' => 'admin']];
+        yield 'obligatoire absent' => [['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['latitude' => '1']]];
+        yield 'paramètre non listé' => [['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['latitude' => '1', 'longitude' => '2', 'callback' => 'x']]];
+        yield 'vary inconnu' => [['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['latitude' => '1', 'longitude' => '2'], 'vary' => ['host' => 'a.b']]];
+        yield 'vary pas un chemin' => [['api' => 'open-meteo', 'endpoint' => 'forecast', 'vary' => ['latitude' => 'https://x', 'longitude' => 'geo.lon']]];
+        yield 'vary en liste' => [['api' => 'open-meteo', 'endpoint' => 'forecast', 'vary' => ['latitude']]];
+        yield 'clé en trop' => [['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['latitude' => '1', 'longitude' => '2'], 'url' => 'https://x']];
+        yield 'chemin fixe dangereux' => [['api' => 'wikipedia-fr', 'endpoint' => 'summary', 'pathParams' => ['title' => '..']]];
+    }
+
+    /**
+     * @dataProvider rejectedSources
+     *
+     * @param array<string, mixed> $src
+     */
+    public function testRejectsBadSources(array $src): void
+    {
+        self::assertNotSame([], $this->catalog->validateSource($src));
+    }
+
+    public function testVisitorOnlyChangesVaryParams(): void
+    {
+        $src = [
+            'api' => 'open-meteo', 'endpoint' => 'forecast',
+            'params' => ['latitude' => '48.85', 'longitude' => '2.35', 'current' => 'temperature_2m'],
+            'vary' => ['latitude' => 'geo.lat', 'longitude' => 'geo.lon'],
+        ];
+        // Valeurs du visiteur pour vary ; « current » et un paramètre inconnu sont ignorés.
+        $built = $this->catalog->buildSourceUrl($src, ['latitude' => '43.3', 'longitude' => '5.4', 'current' => 'evil', 'callback' => 'x']);
+        self::assertSame('https://api.open-meteo.com/v1/forecast?latitude=43.3&longitude=5.4&current=temperature_2m', $built['url']);
+        // Valeur vide : la valeur fixe reste.
+        $built = $this->catalog->buildSourceUrl($src, ['latitude' => '', 'longitude' => null]);
+        self::assertStringContainsString('latitude=48.85&longitude=2.35', $built['url']);
+        // Le chemin d'une page varie, mais reste encodé et vérifié.
+        $wiki = ['api' => 'wikipedia-fr', 'endpoint' => 'summary', 'vary' => ['title' => 'choix.titre']];
+        self::assertSame('https://fr.wikipedia.org/api/rest_v1/page/summary/Tours', $this->catalog->buildSourceUrl($wiki, ['title' => 'Tours'])['url']);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->catalog->buildSourceUrl($wiki, ['title' => '../../admin']);
+    }
+
+    public function testVisitorValueStillChecked(): void
+    {
+        $src = ['api' => 'open-meteo', 'endpoint' => 'forecast', 'vary' => ['latitude' => 'geo.lat', 'longitude' => 'geo.lon']];
+        $this->expectException(\InvalidArgumentException::class);
+        $this->catalog->buildSourceUrl($src, ['latitude' => "1\r\nHost: x", 'longitude' => '2']);
+    }
 }

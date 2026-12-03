@@ -943,6 +943,28 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertTrue($result['valid'], json_encode($result['errors']));
     }
 
+    public function testApiSource(): void
+    {
+        $doc = $this->minimalDoc();
+        $doc['data'] = ['sources' => ['meteo' => [
+            'api' => 'open-meteo', 'endpoint' => 'forecast',
+            'params' => ['current' => 'temperature_2m'],
+            'vary' => ['latitude' => 'geo.lat', 'longitude' => 'geo.lon'],
+            'key' => 'current', 'refresh' => 600,
+        ]]];
+        $result = $this->validator->validate($doc);
+        self::assertTrue($result['valid'], json_encode($result['errors']));
+
+        $bad = $doc;
+        $bad['data']['sources']['meteo']['refresh'] = 10;
+        $bad['data']['sources']['meteo']['key'] = '../x';
+        $bad['data']['sources']['quoi'] = ['api' => 'evil', 'endpoint' => 'x'];
+        $paths = array_column($this->validator->validate($bad)['errors'], 'path');
+        self::assertContains('/data/sources/meteo/refresh', $paths);
+        self::assertContains('/data/sources/meteo/key', $paths);
+        self::assertContains('/data/sources/quoi', $paths);
+    }
+
     public function testPersistAndHistorySkip(): void
     {
         $doc = $this->minimalDoc();
