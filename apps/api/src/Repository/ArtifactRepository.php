@@ -25,6 +25,27 @@ class ArtifactRepository extends ServiceEntityRepository
         return $this->findOneBy(['slug' => $slug]);
     }
 
+    /**
+     * Artefacts publics en ligne (sitemap) : slug et date de mise à jour, les plus récents d'abord.
+     *
+     * @return list<array{slug: string, updatedAt: \DateTimeImmutable}>
+     */
+    public function findPublicListed(int $limit = 5000): array
+    {
+        /** @var list<array{slug: string, updatedAt: \DateTimeImmutable}> $rows */
+        $rows = $this->createQueryBuilder('a')
+            ->select('a.slug AS slug', 'a.updatedAt AS updatedAt')
+            ->andWhere('a.visibility = :public')
+            ->andWhere('a.currentVersion >= 1')
+            ->setParameter('public', \App\Entity\ArtifactVisibility::Public)
+            ->orderBy('a.updatedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getArrayResult();
+
+        return $rows;
+    }
+
     public function slugExists(string $slug, ?Artifact $except = null): bool
     {
         $qb = $this->createQueryBuilder('a')

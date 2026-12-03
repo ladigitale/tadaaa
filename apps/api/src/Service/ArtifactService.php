@@ -625,6 +625,19 @@ final class ArtifactService
         return $out;
     }
 
+    /**
+     * Artefacts publics en ligne pour le sitemap du site Artefacts : URL publique et date de mise à jour.
+     *
+     * @return list<array{loc: string, lastmod: string}>
+     */
+    public function publicSitemap(): array
+    {
+        return array_map(fn (array $r): array => [
+            'loc' => $this->publicUrl($r['slug']),
+            'lastmod' => $r['updatedAt']->format('Y-m-d'),
+        ], $this->artifacts->findPublicListed());
+    }
+
     /** @return list<array{name: string, color: string}> */
     private function publicTags(Artifact $artifact): array
     {

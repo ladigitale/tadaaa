@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Service\ArtifactAppIcon;
 use App\Service\ArtifactDataService;
 use App\Service\ArtifactPageImage;
+use App\Service\ArtifactPageShell;
 use App\Service\ArtifactService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -32,6 +33,9 @@ final class PublicArtifactController extends AbstractController
         private readonly RateLimiterFactoryInterface $artifactsPublicLimiter,
         #[Autowire(service: 'limiter.artifacts_intake')]
         private readonly RateLimiterFactoryInterface $artifactsIntakeLimiter,
+        /** dist/ du viewer servi par le site Artefacts (même montage que le rendu) : son index.html. */
+        #[Autowire('%env(default::RENDER_VIEWER_DIST)%')]
+        private readonly ?string $viewerDist = null,
     ) {
     }
 
@@ -373,6 +377,81 @@ final class PublicArtifactController extends AbstractController
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Content-Security-Policy', "default-src 'none'; img-src https:; base-uri 'none'");
         $response->headers->set('Cache-Control', $k !== null || $user instanceof User ? 'private, max-age=60' : 'public, max-age=300');
+
+        return $response;
+    }
+
+    /**
+     * Page d'un artefact sur le site Artefacts (Caddy y envoie `/<slug>`) : l'`index.html` du viewer avec
+     * l'identité de l'artefact écrite dans le HTML (titre, description, canonique, Open Graph, données
+     * structurées, couleurs, contenu lisible sans JavaScript), pour les moteurs de recherche, les aperçus de
+     * liens et la première image. Artefact privé ou inconnu : coquille du site inchangée (le viewer, connecté,
+     * peut encore l'afficher), jamais d'information sur l'artefact.
+     */
+    #[Route('/{slug}/page', name: 'api_public_artifact_shell', methods: ['GET'], requirements: ['slug' => '[a-z0-9][a-z0-9-]{2,63}'])]
+    public function shell(string $slug, Request $request): Response
+    {
+        $index = $this->viewerDist !== null && $this->viewerDist !== '' ? @file_get_contents($this->viewerDist.'/index.html') : false;
+        if (!\is_string($index) || $index === '') {
+            throw new NotFoundHttpException('Viewer indisponible.');
+        }
+        $this->consumeRate($request);
+        $k = $request->query->getString('k') ?: null;
+        try {
+            // Jamais de lecture authentifiée ici : la page est la même pour tous (cache partagé possible).
+            $body = $this->artifacts->publicRead($slug, $k, null, false, $request->getSchemeAndHttpHost())['body'];
+        } catch (NotFoundHttpException) {
+            $body = null;
+        }
+        $html = $index;
+        if ($body !== null) {
+            $title = trim((string) ($body['title'] ?? '')) ?: $slug;
+            $description = trim((string) ($body['description'] ?? ''));
+            $description = mb_strlen($description) > 300 ? rtrim(mb_substr($description, 0, 299)).'…' : $description;
+            $document = $body['document'] ?? null;
+            $image = ArtifactPageImage::fromDocument($document);
+            $tags = array_column(\is_array($body['tags'] ?? null) ? $body['tags'] : [], 'name');
+            $html = ArtifactPageShell::render($index, [
+                'title' => $title,
+                'description' => $description,
+                'url' => $this->artifacts->publicUrl($slug, $k),
+                'image' => $image['src'] ?? $this->pageImageUrl($request, $slug, $body, $k),
+                'imageAlt' => $image['alt'] ?? $title,
+                'imageSize' => ($image['src'] ?? null) === null ? [1200, 630] : null,
+                'icon' => ArtifactAppIcon::fromDocument($document)['src']
+                    ?? $request->getSchemeAndHttpHost().'/api/public/artifacts/'.rawurlencode($slug).'/icon.svg'.($k ? '?k='.rawurlencode($k) : ''),
+                // Seuls les artefacts publics s'indexent ; « par lien » reste partageable sans apparaître.
+                'indexable' => ($body['visibility'] ?? '') === 'public' && $k === null,
+                'colors' => ArtifactPageShell::documentColors($document),
+                'updatedAt' => \is_string($body['updatedAt'] ?? null) ? $body['updatedAt'] : null,
+                'siteUrl' => $this->siteUrl($slug),
+                'type' => \in_array('Jeu', $tags, true) ? 'VideoGame' : 'CreativeWork',
+            ]);
+        }
+        $response = new Response($html);
+        $response->headers->set('Content-Type', 'text/html; charset=utf-8');
+        // Coquille du viewer : toujours revalidée (les bundles changent à chaque déploiement), 304 sans corps.
+        $response->headers->set('Cache-Control', 'no-cache');
+        $response->setEtag(sha1($html));
+        $response->isNotModified($request);
+
+        return $response;
+    }
+
+    /** Sitemap des artefacts publics en ligne (le site Artefacts le sert en `/sitemap-artefacts.xml`). */
+    #[Route('/_sitemap.xml', name: 'api_public_artifact_sitemap', methods: ['GET'])]
+    public function sitemap(Request $request): Response
+    {
+        $this->consumeRate($request);
+        $esc = static fn (string $s): string => htmlspecialchars($s, \ENT_QUOTES | \ENT_XML1, 'UTF-8');
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        foreach ($this->artifacts->publicSitemap() as $u) {
+            $xml .= '  <url><loc>'.$esc($u['loc']).'</loc><lastmod>'.$esc($u['lastmod']).'</lastmod></url>'."\n";
+        }
+        $xml .= "</urlset>\n";
+        $response = new Response($xml);
+        $response->headers->set('Content-Type', 'application/xml; charset=utf-8');
+        $response->headers->set('Cache-Control', 'public, max-age=3600');
 
         return $response;
     }
