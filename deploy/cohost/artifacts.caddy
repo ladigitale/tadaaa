@@ -56,9 +56,10 @@
 	}
 
 	# API injoignable pendant un déploiement : page d'artefact servie par la coquille statique.
-	handle_errors 502 503 504 {
+	# Codes testés dans l'expression (et non en argument de handle_errors, réservé à Caddy >= 2.8).
+	handle_errors {
 		# Chemin d'origine : celui de la requête est déjà réécrit vers l'API.
-		@page_down expression `{http.request.orig_uri.path}.matches("^/[a-z0-9][a-z0-9-]{2,63}/?$")`
+		@page_down expression `{err.status_code} in [502, 503, 504] && {http.request.orig_uri.path}.matches("^/[a-z0-9][a-z0-9-]{2,63}/?$")`
 		handle @page_down {
 			rewrite * /index.html
 			file_server
