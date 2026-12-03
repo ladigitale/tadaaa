@@ -20,6 +20,52 @@
 		}
 	}
 
+	# Page d'un artefact pour tous (visiteurs, moteurs, agents qui lisent le HTML) : index.html du viewer avec
+	# l'identité de l'artefact (titre, canonique, Open Graph, données structurées, couleurs, contenu sans JS),
+	# écrite par l'API. Pages statiques et jumeaux markdown (fichiers) gardent leur route. API en échec, saturée ou
+	# injoignable : coquille statique du site, comme avant.
+	@artifact_page {
+		path_regexp page_slug ^/([a-z0-9][a-z0-9-]{2,63})/?$
+		not path /admin /admin/ /cloud /cloud/ /demarrer /demarrer/
+		not file {
+			try_files {path} {path}.html {path}.md
+		}
+	}
+	handle @artifact_page {
+		rewrite * /api/public/artifacts/{re.page_slug.1}/page?{query}
+		reverse_proxy tadaaa-php:80 {
+			header_up Host {$API_SERVER_NAME:api.example.com}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Host {$API_SERVER_NAME:api.example.com}
+			@page_failed status 404 429 5xx
+			handle_response @page_failed {
+				rewrite * /index.html
+				file_server
+			}
+		}
+	}
+
+	# Sitemap des artefacts publics (référencé par robots.txt et sitemap.xml).
+	handle /sitemap-artefacts.xml {
+		rewrite * /api/public/artifacts/_sitemap.xml
+		reverse_proxy tadaaa-php:80 {
+			header_up Host {$API_SERVER_NAME:api.example.com}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Host {$API_SERVER_NAME:api.example.com}
+		}
+	}
+
+	# API injoignable pendant un déploiement : page d'artefact servie par la coquille statique.
+	# Codes testés dans l'expression (et non en argument de handle_errors, réservé à Caddy >= 2.8).
+	handle_errors {
+		# Chemin d'origine : celui de la requête est déjà réécrit vers l'API.
+		@page_down expression `{err.status_code} in [502, 503, 504] && {http.request.orig_uri.path}.matches("^/[a-z0-9][a-z0-9-]{2,63}/?$")`
+		handle @page_down {
+			rewrite * /index.html
+			file_server
+		}
+	}
+
 	import agent_ready
 
 	# Intégration sur d'autres sites : <script src="/embed.js" data-artifact="…">.
