@@ -76,7 +76,7 @@ final class ArtifactRenderer
             $request['outDir'] = $dir;
             // Bibliothèques du catalogue déclarées par le document ("scripts": ["maplibre"]…) : résolues ici,
             // comme pour le viewer public, et seules ces URL CDN exactes sont autorisées par l'outil de rendu.
-            $doc = $request['document'] ?? null;
+            $doc = self::documentArray($request['document'] ?? null);
             $request['scriptAssets'] = $this->scriptsCatalog && \is_array($doc)
                 ? $this->scriptsCatalog->resolve($doc['scripts'] ?? null)['assets']
                 : [];
@@ -148,6 +148,21 @@ final class ArtifactRenderer
         } finally {
             self::removeTree($dir);
         }
+    }
+
+    /**
+     * Le document en tableaux : l'outil MCP le passe en objets (json_decode sans tableaux, pour garder `{}`
+     * distinct de `[]` jusqu'au viewer), le catalogue de scripts et les sources d'API le lisent en tableaux.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function documentArray(mixed $doc): ?array
+    {
+        if (\is_object($doc)) {
+            $doc = json_decode((string) json_encode($doc), true);
+        }
+
+        return \is_array($doc) ? $doc : null;
     }
 
     /**

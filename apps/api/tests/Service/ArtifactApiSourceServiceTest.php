@@ -97,7 +97,11 @@ final class ArtifactApiSourceServiceTest extends TestCase
             'ici' => ['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['current' => 'temperature_2m'], 'vary' => ['latitude' => 'geo.lat', 'longitude' => 'geo.lon']],
         ]]];
 
-        $out = (new \ReflectionMethod($renderer, 'apiSourceResponses'))->invoke($renderer, $doc);
+        // L'outil MCP passe le document en objets (json_decode sans tableaux).
+        $asObjects = json_decode((string) json_encode($doc), false);
+        $asArray = (new \ReflectionMethod(ArtifactRenderer::class, 'documentArray'))->invoke(null, $asObjects);
+        self::assertSame($doc, $asArray);
+        $out = (new \ReflectionMethod($renderer, 'apiSourceResponses'))->invoke($renderer, $asArray);
 
         self::assertSame(['meteo', 'ici'], array_keys($out), 'les collections ne sont pas des sources d’API');
         self::assertSame(12.5, $out['meteo']['data']->current->temperature_2m);
