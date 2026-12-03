@@ -40,6 +40,15 @@ const req = JSON.parse(fs.readFileSync(process.argv[2] ?? 0, "utf8"));
 const doc = req.document ?? JSON.parse(fs.readFileSync(req.documentFile, "utf8"));
 // Bibliothèques résolues par l'API depuis le catalogue (document.scripts) : URL CDN exactes autorisées.
 const scriptAssets = Array.isArray(req.scriptAssets) ? req.scriptAssets : [];
+// Sources d'API (data.sources.<x>.api) : réponses obtenues par l'API avec les valeurs fixes de chaque source
+// ({nom: {data} | {error, status}, fixed: {param de vary: valeur}}) ; la page n'a pas d'accès externe.
+let apiSources = {};
+try {
+  if (typeof req.apiSourcesFile === "string") apiSources = JSON.parse(fs.readFileSync(req.apiSourcesFile, "utf8"));
+} catch {
+  apiSources = {};
+}
+const apiNotes = new Set();
 const allowedCdn = new Set(scriptAssets.flatMap((a) => [a?.src, ...(a?.css ?? [])]).filter((u) => typeof u === "string" && u.startsWith("https://cdn.jsdelivr.net/")));
 // Réseau externe : https seulement, en GET/HEAD, vers une liste blanche d'hôtes (RENDER_ALLOWED_HOSTS,
 // séparés par des virgules ou des espaces ; « .exemple.org » autorise aussi les sous-domaines).
@@ -66,6 +75,26 @@ const server = http.createServer((q, r) => {
   if (u.pathname.startsWith("/api/appearance")) {
     r.writeHead(200, {"Content-Type": "application/json"});
     return r.end("{}");
+  }
+  const src = u.pathname.match(/^\/api\/public\/artifacts\/[^/]+\/sources\/([^/]+)$/);
+  if (src) {
+    const name = decodeURIComponent(src[1]);
+    const entry = Object.hasOwn(apiSources, name) ? apiSources[name] : null;
+    const send = (status, body) => {
+      r.writeHead(status, {"Content-Type": "application/json"});
+      r.end(JSON.stringify(body));
+    };
+    if (!entry) return send(404, {status: 404, detail: "Source d’API introuvable."});
+    // Valeur de vary venue de la page : non rejouée, la réponse des valeurs fixes sert (et c'est signalé).
+    const changed = [...u.searchParams]
+      .filter(([k, v]) => /^p\[.+\]$/.test(k) && v !== "" && entry.fixed?.[k.slice(2, -1)] !== v)
+      .map(([k]) => k.slice(2, -1));
+    if (changed.length && !apiNotes.has(name)) {
+      apiNotes.add(name);
+      out.warnings.push(`Source d’API « ${name} » : réponse de ses valeurs fixes (params) ; ${changed.join(", ")} venu de la page n’est pas rejoué par le rendu.`);
+    }
+    if (entry.error) return send(entry.status ?? 502, {status: entry.status ?? 502, detail: entry.error});
+    return send(200, {data: entry.data ?? null});
   }
   if (u.pathname.startsWith("/api/public/artifacts/")) {
     r.writeHead(200, {"Content-Type": "application/json"});

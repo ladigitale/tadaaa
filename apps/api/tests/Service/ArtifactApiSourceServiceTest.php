@@ -13,6 +13,7 @@ use App\Repository\ArtifactRepository;
 use App\Repository\ArtifactVersionRepository;
 use App\Service\ArtifactApiSourceService;
 use App\Service\ArtifactApisCatalog;
+use App\Service\ArtifactRenderer;
 use App\Service\DatasetAccessService;
 use App\Service\PublicApiFetcher;
 use PHPUnit\Framework\TestCase;
@@ -84,6 +85,26 @@ final class ArtifactApiSourceServiceTest extends TestCase
                 self::assertSame(502, $e->getStatusCode());
             }
         }
+    }
+
+    public function testRendererCallsEachApiSourceWithItsFixedValues(): void
+    {
+        $service = $this->service(ArtifactVisibility::Public, [new MockResponse('{"current":{"temperature_2m":12.5}}')]);
+        $renderer = new ArtifactRenderer(sys_get_temp_dir(), apiSources: $service);
+        $doc = ['data' => ['sources' => [
+            ...self::DOCUMENT['data']['sources'],
+            // Position du visiteur obligatoire, sans valeur fixe : rien à appeler.
+            'ici' => ['api' => 'open-meteo', 'endpoint' => 'forecast', 'params' => ['current' => 'temperature_2m'], 'vary' => ['latitude' => 'geo.lat', 'longitude' => 'geo.lon']],
+        ]]];
+
+        $out = (new \ReflectionMethod($renderer, 'apiSourceResponses'))->invoke($renderer, $doc);
+
+        self::assertSame(['meteo', 'ici'], array_keys($out), 'les collections ne sont pas des sources d’API');
+        self::assertSame(12.5, $out['meteo']['data']->current->temperature_2m);
+        self::assertSame(['latitude' => '48.85', 'longitude' => '2.35'], $out['meteo']['fixed']);
+        self::assertSame(400, $out['ici']['status']);
+        self::assertSame([], $out['ici']['fixed']);
+        self::assertSame(['https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35&current=temperature_2m'], $this->requested);
     }
 
     /** @param list<MockResponse> $responses */
