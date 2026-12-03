@@ -470,7 +470,8 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             }
             $document = $this->artifacts->getForUser($user, $idOrSlug)['document'];
         }
-        $validation = $this->validator->validate($document);
+        // Artefact enregistré : ses objets vides sont restaurés en objets (stdClass), le validateur lit des tableaux.
+        $validation = $this->validator->validate(json_decode((string) json_encode($document), true));
         $document = ArtifactFiles::expand(json_decode((string) json_encode(JsonShape::restore($document, $emptyObjects)), false));
         if (!$validation['valid']) {
             return ['ok' => false, 'errors' => array_map(static fn (array $e): string => $e['path'].' : '.$e['message'], $validation['errors'])];

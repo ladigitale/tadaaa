@@ -26,7 +26,7 @@ Changer : `update_artifact(slug, visibility: "link")`. Jamais `public` sans acco
 
 ## Identité du lien
 - `icon` : `{"emoji": "🎲", "background": "#111", "color": "#fff"}`, `{"text": "AB"}` ou `{"src": "@asset:icone.png"}` (carré 512 px) : favicon, couleur du navigateur, icône d'écran d'accueil.
-- `image` : `{"view": "id", "wait": 2000}` (capture d'une vue), `{"mode": "carte"}`, ou `{"src": "@asset:apercu.png", "alt": "…"}` (1200 × 630). Sans `image`, Tadaaa capture la vue par défaut.
+- `image` : `{"view": "id", "wait": 2000}` (capture d'une vue), `{"mode": "carte"}`, ou `{"src": "@asset:apercu.png", "alt": "…"}` (1200 × 630). Sans `image`, Tadaaa capture la vue par défaut. Un écran d'accueil (« Appuie pour commencer », menu) se franchit avant la capture avec `steps` : `{"steps": [{"click": "sonic-button"}, {"wait": 1500}], "wait": 1000}` (`click` sélecteur CSS et `index`, `press` touche, `hold` touche et `ms`, `wait` ms ; 8 étapes et 8 s d'attente au plus). Une capture ratée ou unie retombe sur une carte titre + description aux couleurs de page de l'artefact.
 - Détails : brique `partage`.
 
 ## Intégrer ailleurs
