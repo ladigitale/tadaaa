@@ -180,6 +180,22 @@ final class ArtifactPageShell
         return ['bg' => $bg, 'ink' => $ink];
     }
 
+    /**
+     * Fond et encre lisibles d'un artefact (carte de partage) : encre déclarée, sinon claire sur fond sombre et
+     * sombre sur fond clair ; `null` sans fond déclaré ou valide.
+     *
+     * @return ?array{bg: string, ink: string}
+     */
+    public static function pageColors(mixed $document): ?array
+    {
+        $colors = self::safeColors(self::documentColors($document));
+        if ($colors['bg'] === null) {
+            return null;
+        }
+
+        return ['bg' => $colors['bg'], 'ink' => $colors['ink'] ?? (self::isDark($colors['bg']) ? '#f2efe8' : '#141414')];
+    }
+
     private static function isDark(string $color): bool
     {
         if (preg_match('/^#([0-9a-f]{3,8})$/i', $color, $m) === 1) {

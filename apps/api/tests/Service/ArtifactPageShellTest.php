@@ -111,4 +111,13 @@ final class ArtifactPageShellTest extends TestCase
         self::assertNull(ArtifactPageShell::documentColors(['views' => [['root' => ['attributes' => ['style' => 'background:url(x.png)']]]]]));
         self::assertNull(ArtifactPageShell::documentColors(null));
     }
+
+    public function testPageColors(): void
+    {
+        $doc = static fn (string $style): array => ['views' => [['root' => ['attributes' => ['style' => $style]]]]];
+        self::assertSame(['bg' => '#0e0c0d', 'ink' => '#f2efe8'], ArtifactPageShell::pageColors($doc('background:#0e0c0d')));
+        self::assertSame(['bg' => '#fff', 'ink' => '#141414'], ArtifactPageShell::pageColors($doc('background:#fff')));
+        self::assertSame(['bg' => '#222', 'ink' => '#0f0'], ArtifactPageShell::pageColors($doc('background:#222;color:#0f0')));
+        self::assertNull(ArtifactPageShell::pageColors($doc('color:#000')));
+    }
 }

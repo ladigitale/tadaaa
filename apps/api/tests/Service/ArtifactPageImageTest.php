@@ -61,4 +61,35 @@ final class ArtifactPageImageTest extends TestCase
         $doc['image'] = ['src' => 'apercu.png'];
         self::assertSame('/image/src', $validator->validate($doc)['errors'][0]['path']);
     }
+
+    public function testSteps(): void
+    {
+        $steps = [['click' => 'sonic-button', 'index' => 1], ['wait' => 800], ['press' => 'Space'], ['hold' => 'ArrowRight', 'ms' => 400]];
+        self::assertSame([], ArtifactPageImage::validate(['steps' => $steps, 'wait' => 1500]));
+        self::assertSame('/image/steps/0', ArtifactPageImage::validate(['steps' => [['eval' => 'x']]])[0]['path']);
+        self::assertSame('/image/steps/0', ArtifactPageImage::validate(['steps' => [['click' => 'a', 'press' => 'Enter']]])[0]['path']);
+        self::assertSame('/image/steps/0', ArtifactPageImage::validate(['steps' => [['press' => 'Enter; rm']]])[0]['path']);
+        self::assertSame('/image/steps/0', ArtifactPageImage::validate(['steps' => [['waitText' => 'Score']]])[0]['path']);
+        self::assertSame('/image/steps', ArtifactPageImage::validate(['steps' => array_fill(0, 9, ['wait' => 10])])[0]['path']);
+        self::assertSame('/image/steps', ArtifactPageImage::validate(['steps' => [['wait' => 5000], ['wait' => 5000]]])[0]['path']);
+
+        self::assertSame(
+            [['click' => 'sonic-button', 'index' => 1], ['wait' => 800], ['press' => 'Space'], ['hold' => 'ArrowRight', 'ms' => 400]],
+            ArtifactPageImage::fromDocument(['image' => ['steps' => $steps]])['steps'],
+        );
+        // Étapes invalides ignorées, budget d'attente tronqué.
+        self::assertSame(
+            [['click' => 'x', 'index' => 0], ['wait' => 5000], ['wait' => 3000]],
+            ArtifactPageImage::fromDocument(['image' => ['steps' => [['click' => 'x'], ['eval' => 1], ['wait' => 5000], ['wait' => 5000]]]])['steps'],
+        );
+        self::assertSame([], ArtifactPageImage::fromDocument([])['steps']);
+    }
+
+    public function testCardTakesArtifactColors(): void
+    {
+        $icon = ArtifactAppIcon::fromDocument(null);
+        $json = (string) json_encode(ArtifactPageImage::cardDocument('Nuit', '', $icon, false, ['bg' => '#0e0c0d', 'ink' => '#ece6d6']));
+        self::assertStringContainsString('background:#0e0c0d;color:#ece6d6', $json);
+        self::assertStringContainsString('background:#faf7f0;color:#141414', (string) json_encode(ArtifactPageImage::cardDocument('Jour', '', $icon)));
+    }
 }
