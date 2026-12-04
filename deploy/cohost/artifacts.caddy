@@ -1,4 +1,5 @@
 {$ARTIFACTS_SERVER_NAME:artifacts.example.com} {
+	import hsts
 	encode zstd gzip
 	root * /artifacts
 	# SPA : /, /admin…, /cloud…, /<slug> (même regex que l'API ; slug inconnu = 200, seul l'API le sait)

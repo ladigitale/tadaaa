@@ -2,6 +2,12 @@
 	email {$ACME_EMAIL}
 }
 
+# HSTS : une fois vu en HTTPS, le navigateur refuse HTTP pendant un an pour cet hôte.
+# Ni includeSubDomains ni preload : chaque site le déclare lui-même, réversible en un an.
+(hsts) {
+	header Strict-Transport-Security "max-age=31536000"
+}
+
 # Agent-ready static SPA (is-agentic.com): real 404s, markdown twins, discovery Link headers.
 # Usage inside a site block that sets `root`: define `@spa_route` (paths the SPA router owns),
 # then `import agent_ready`. Every file is optional: missing twin / discovery file → HTML / no Link.
@@ -119,6 +125,7 @@
 }
 
 {$APP_SERVER_NAME:app.example.com} {
+	import hsts
 	encode zstd gzip
 	root * /srv
 	# Routes from apps/web/src/app/routes (generated router).
@@ -133,6 +140,7 @@
 }
 
 {$API_SERVER_NAME:api.example.com} {
+	import hsts
 	# Upstream is the `tadaaa-php` alias, not `php`: cohosted stacks joined to the
 	# edge (Glane on `web`) also expose a `php` alias and would capture this traffic.
 	# Mercure SSE: no compression, flush immediately
