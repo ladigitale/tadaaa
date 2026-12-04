@@ -1,4 +1,5 @@
 {$BELTS_SERVER_NAME:belts.example.com} {
+	import hsts
 	encode zstd gzip
 	root * /belts
 	try_files {path} /index.html

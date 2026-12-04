@@ -1,4 +1,5 @@
 {$GLANE_APP_SERVER_NAME:glane.example.com} {
+	import hsts
 	encode zstd gzip
 	root * /srv-glane
 	try_files {path} /index.html
@@ -12,6 +13,7 @@
 }
 
 {$GLANE_API_SERVER_NAME:glane-api.example.com} {
+	import hsts
 	encode zstd gzip
 	reverse_proxy glane-php:80 {
 		header_up X-Forwarded-Proto {scheme}
