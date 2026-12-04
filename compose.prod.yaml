@@ -43,7 +43,8 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: prod
-      APP_DEBUG: ${APP_DEBUG:-0}
+      # Jamais de mode debug en production (traces de pile dans les réponses d'erreur), quel que soit le .env.
+      APP_DEBUG: "0"
       APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
       # HTTP interne derrière edge (pas de TLS dans FrankenPHP)
       SERVER_NAME: ":80"
