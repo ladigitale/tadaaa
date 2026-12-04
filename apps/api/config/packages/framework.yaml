@@ -69,6 +69,19 @@ framework:
             limit: 120
             interval: '1 minute'
             lock_factory: null
+        # Appareils connectés des artefacts (data.devices) : par compte (ou IP en anonyme) ; état relu ~toutes
+        # les 30 s et quelques commandes par minute suffisent à une télécommande.
+        artifacts_devices:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+            lock_factory: null
+        # Essai du jeton d'un compte d'appareils (Réglages).
+        devices_test:
+            policy: sliding_window
+            limit: 10
+            interval: '10 minutes'
+            lock_factory: null
         # Lieux partagés (data.places) : poser, supprimer, signaler ; plafond quotidien par IP dans ArtifactPlaceService.
         artifacts_places:
             policy: sliding_window

@@ -14,6 +14,7 @@ export type ConfigSection =
   | "accountReset"
   | "mcp"
   | "assistant"
+  | "devices"
   | "webhooks"
   | "embeds"
   | "activity"
@@ -39,6 +40,7 @@ export const SECTION_PATHS: Record<ConfigSection, string> = {
   accountReset: "/account/reset",
   mcp: "/connectivity/mcp",
   assistant: "/connectivity/assistant",
+  devices: "/connectivity/devices",
   webhooks: "/connectivity/webhooks",
   embeds: "/connectivity/embeds",
   activity: "/connectivity/activity",

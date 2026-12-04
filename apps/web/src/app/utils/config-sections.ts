@@ -97,6 +97,13 @@ export const CONFIG_SECTION_GROUPS: ConfigSectionGroup[] = [
         href: configSectionPath("assistant"),
       },
       {
+        id: "devices",
+        labelKey: "config.section.devices",
+        descriptionKey: "config.section.devices.help",
+        icon: "home",
+        href: configSectionPath("devices"),
+      },
+      {
         id: "mcp",
         labelKey: "config.section.mcp",
         descriptionKey: "config.section.mcp.help",

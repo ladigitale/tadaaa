@@ -51,6 +51,8 @@
      "description": "Collecte anonyme (data.sources.<x>.intake : formulaires, votes, scores), sinks et canaux, sauvegarde locale et en ligne (persist), collections en direct. À lire avant un formulaire, un sondage, un classement ou toute donnée envoyée par les visiteurs ; avec la skill d'action donnees-collecte pour l'ouverture et la lecture."},
     {"name": "lieux", "rules": ["lieux"], "addons": ["map", "anchor"], "skills": ["carte"],
      "description": "Lieux partagés par GPS (data.places : balises, notes de terrain, fils de discussion, mode carte), carte MapLibre (sonic-map) et ancrage sur le réel (sonic-anchor-ref, sonic-anchor, sonic-anchor-view). À lire avant une carte participative, une chasse au trésor ou une balise posée dans un lieu."},
+    {"name": "objets", "rules": ["objets"], "components": [], "skills": ["outil"],
+     "description": "Objets connectés du visiteur (data.devices : climatiseur LG ThinQ et autres appareils ThinQ) : état publié en DataProvider, commandes par sonic-action (allumer, éteindre, mode, consigne, ventilation), jeton LG enregistré par chaque visiteur dans Tadaaa. À lire avant une télécommande ou un tableau de bord d'appareils de la maison."},
     {"name": "io", "rules": ["io"], "components": [], "skills": [],
      "description": "Contrat io d'un artefact utilisé comme outil : schémas d'entrée et de sortie, store d'entrée, modes headless / interactive / embed, fichiers produits, flux en direct (io.stream : actions, partition, appairage, présence). À lire avant de rendre un artefact appelable par run_artifact ou un workflow ; avec la skill d'action artefact-outil."},
     {"name": "partage", "rules": ["image", "icone"], "components": [], "skills": ["vitrine"],

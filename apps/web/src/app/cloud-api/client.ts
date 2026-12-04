@@ -1121,6 +1121,46 @@ export async function testAgentSettings(
   return cloudFetch(`/agent/settings/test`, {method: "POST", body: "{}"}, settings);
 }
 
+/** Compte d'appareils connectés (LG ThinQ) : jamais le jeton, seulement ses 4 derniers caractères. */
+export type DeviceAccountView = {
+  provider: string;
+  linked: boolean;
+  tokenHint: string | null;
+  country: string | null;
+  updatedAt: string | null;
+};
+
+export type DeviceInfo = {id: string; type: string; model: string; alias: string};
+
+export async function fetchDeviceAccount(
+  provider = "lg-thinq",
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<DeviceAccountView> {
+  return cloudFetch<DeviceAccountView>(`/devices/${provider}`, {}, settings);
+}
+
+export async function updateDeviceAccount(
+  patch: {token?: string; country?: string},
+  provider = "lg-thinq",
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<DeviceAccountView> {
+  return cloudFetch<DeviceAccountView>(`/devices/${provider}`, {method: "PUT", body: JSON.stringify(patch)}, settings);
+}
+
+export async function unlinkDeviceAccount(
+  provider = "lg-thinq",
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<DeviceAccountView> {
+  return cloudFetch<DeviceAccountView>(`/devices/${provider}`, {method: "DELETE"}, settings);
+}
+
+export async function testDeviceAccount(
+  provider = "lg-thinq",
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<{ok: boolean; message: string; devices?: DeviceInfo[]}> {
+  return cloudFetch(`/devices/${provider}/test`, {method: "POST", body: "{}"}, settings);
+}
+
 export type EmbedKeyInfo = {
   id: string;
   name: string;

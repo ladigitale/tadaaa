@@ -131,6 +131,9 @@ export type AgentSettingsForm = {
 export const agentSettingsFormKey = new DataProviderKey<AgentSettingsForm>(
   "agentSettingsForm",
 );
+/** Formulaire « Appareils connectés » (le jeton saisi n'est jamais prérempli). */
+export type DeviceAccountForm = {token: string; country: string};
+export const deviceAccountFormKey = new DataProviderKey<DeviceAccountForm>("deviceAccountForm");
 export const tagsListKey = new DataProviderKey<Tag[]>("tagsList");
 /** Catalogue actif (status=all) — publié par `<todos-catalog-loader>`. */
 export const todosCatalogKey = new DataProviderKey<Todo[]>("todosCatalog");
