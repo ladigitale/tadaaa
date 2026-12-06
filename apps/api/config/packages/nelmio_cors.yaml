@@ -20,7 +20,8 @@ nelmio_cors:
         '^/api/public/artifacts':
             origin_regex: true
             allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
-            # POST : collecte contrôlée, sauvegardes, lieux partagés ; DELETE : retrait d'un lieu par son poseur.
+            # POST : collecte contrôlée, sauvegardes, lieux partagés, statistiques d'usage (envoyées en text/plain,
+            # requête simple sans préliminaire), messages à l'auteur·e ; DELETE : retrait d'un lieu par son poseur.
             allow_methods: ['GET', 'OPTIONS', 'POST', 'DELETE']
             allow_headers: ['Content-Type', 'Authorization', 'If-None-Match', 'X-Place-Token', 'X-Place-Device']
             expose_headers: ['ETag', 'Cache-Control']

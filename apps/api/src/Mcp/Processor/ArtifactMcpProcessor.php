@@ -19,6 +19,8 @@ use App\Mcp\Tool\DeleteArtifactTool;
 use App\Mcp\Tool\GetArtifactCatalogTool;
 use App\Mcp\Tool\GetArtifactTool;
 use App\Mcp\Tool\GetArtifactSkillTool;
+use App\Mcp\Tool\GetArtifactStatsTool;
+use App\Mcp\Tool\ListArtifactMessagesTool;
 use App\Mcp\Tool\RestoreArtifactVersionTool;
 use App\Mcp\Tool\DeleteResourceTool;
 use App\Mcp\Tool\GetResourceTool;
@@ -50,10 +52,12 @@ use App\Service\ArtifactFileFetcher;
 use App\Service\ArtifactFiles;
 use App\Service\ArtifactIcons;
 use App\Service\ArtifactKits;
+use App\Service\ArtifactMessageService;
 use App\Service\ArtifactRenderer;
 use App\Service\ArtifactRunService;
 use App\Service\ArtifactService;
 use App\Service\ArtifactSkills;
+use App\Service\ArtifactStatsService;
 use App\Service\AuditLogger;
 use App\Service\DatasetAccessService;
 use App\Service\JsonPatch;
@@ -96,6 +100,8 @@ final class ArtifactMcpProcessor implements ProcessorInterface
         private readonly ?\App\Service\ArtifactValidationStats $stats = null,
         private readonly ?ArtifactSkills $skills = null,
         private readonly ?\App\Service\ArtifactApisCatalog $apisCatalog = null,
+        private readonly ?ArtifactStatsService $usageStats = null,
+        private readonly ?ArtifactMessageService $messages = null,
     ) {
     }
 
@@ -165,6 +171,10 @@ final class ArtifactMcpProcessor implements ProcessorInterface
                 'records' => $this->data->readForUser($user, $data->slug, $data->collection, $this->emptyToNull($data->sort), $data->limit),
             ],
             $data instanceof WriteArtifactDataTool => $this->writeData($user, $data),
+            $data instanceof GetArtifactStatsTool => ($this->usageStats ?? throw new BadRequestHttpException('Statistiques indisponibles.'))
+                ->readForUser($user, $this->artifactRef($data->id, $data->slug), $data->days ?? 30),
+            $data instanceof ListArtifactMessagesTool => ($this->messages ?? throw new BadRequestHttpException('Messages indisponibles.'))
+                ->listForUser($user, $this->artifactRef($data->id, $data->slug), $data->unread === true, $data->limit ?? 20, 0, $data->markRead === true),
             $data instanceof UploadArtifactAssetTool => $this->uploadAsset($user, $data),
             $data instanceof ListArtifactAssetsTool => ['assets' => $this->artifacts->listAssets($user, $this->artifactRef($data->id, $data->slug))],
             $data instanceof DeleteArtifactAssetTool => $this->deleteAsset($user, $data),
@@ -924,6 +934,8 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             $data instanceof DeleteArtifactTool => 'delete_artifact',
             $data instanceof ReadArtifactDataTool => 'read_artifact_data',
             $data instanceof WriteArtifactDataTool => 'write_artifact_data',
+            $data instanceof GetArtifactStatsTool => 'get_artifact_stats',
+            $data instanceof ListArtifactMessagesTool => 'list_artifact_messages',
             $data instanceof UploadArtifactAssetTool => 'upload_artifact_asset',
             $data instanceof ListArtifactAssetsTool => 'list_artifact_assets',
             $data instanceof DeleteArtifactAssetTool => 'delete_artifact_asset',

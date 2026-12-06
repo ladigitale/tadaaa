@@ -59,7 +59,7 @@ final class PublicArtifactCorsSubscriber implements EventSubscriberInterface
 
         if ($request->getMethod() === 'OPTIONS') {
             // POST : envoi en collecte contrôlée (…/collections/{name}/records), salons (…/rooms/*),
-            // lieux partagés (…/places/*) et flux des runs (…/runs/{id}/events : jeton d'émission en
+            // lieux partagés (…/places/*), statistiques et messages (…/stats, …/messages) et flux des runs (…/runs/{id}/events : jeton d'émission en
             // Authorization: Bearer) ; DELETE + X-Place-Token : retrait d'un lieu par l'appareil qui l'a posé.
             $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
             $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, If-None-Match, Authorization, X-Place-Token, X-Place-Device');

@@ -32,6 +32,8 @@ Lecture seule (sans effet) : marquées `readOnlyHint` dans les annotations des o
 ## Données
 - `open_artifact_intake` / `close_artifact_intake` : ouvrir ou fermer une collecte.
 - `read_artifact_data` / `write_artifact_data` : records d'une collection.
+- `get_artifact_stats` : statistiques d'usage anonymes (ouvertures, appareil, provenance, temps, valeurs de `data.stats.track`).
+- `list_artifact_messages` : messages des visiteurs (`data.messages`), `markRead` pour les marquer lus.
 
 ## Outils et workflows
 - `list_artifact_tools`, `run_artifact`, `get_artifact_run`, `cancel_artifact_run`.

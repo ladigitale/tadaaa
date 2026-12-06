@@ -69,6 +69,19 @@ framework:
             limit: 120
             interval: '1 minute'
             lock_factory: null
+        # Statistiques d'usage des artefacts (POST …/stats : ouverture, temps passé, valeurs suivies) :
+        # par IP et par artefact, clé en mémoire seulement (rien n'est stocké avec les comptages).
+        artifacts_stats:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+            lock_factory: null
+        # Messages des visiteurs à l'auteur·e (POST …/messages) : par IP et par artefact.
+        artifacts_messages:
+            policy: sliding_window
+            limit: 3
+            interval: '10 minutes'
+            lock_factory: null
         # Lieux partagés (data.places) : poser, supprimer, signaler ; plafond quotidien par IP dans ArtifactPlaceService.
         artifacts_places:
             policy: sliding_window
