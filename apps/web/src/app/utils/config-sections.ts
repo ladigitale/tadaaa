@@ -118,6 +118,13 @@ export const CONFIG_SECTION_GROUPS: ConfigSectionGroup[] = [
         href: configSectionPath("embeds"),
       },
       {
+        id: "artifactInsights",
+        labelKey: "config.section.artifactInsights",
+        descriptionKey: "config.section.artifactInsights.help",
+        icon: "stats-report",
+        href: configSectionPath("artifactInsights"),
+      },
+      {
         id: "activity",
         labelKey: "config.section.activity",
         descriptionKey: "config.section.activity.help",
