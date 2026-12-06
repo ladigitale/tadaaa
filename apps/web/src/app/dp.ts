@@ -144,3 +144,13 @@ export const todoTagsEditKey = new DataProviderKey<
 >("todoTagsEdit.${todoId}");
 export const todosDoneKey = new DataProviderKey<TodosDoneForm>("todosDone");
 export const usageFilterKey = new DataProviderKey<UsageFilterForm>("usageFilter");
+
+/** Page « Statistiques et messages » d'un artefact : artefact choisi, onglet, filtre des messages. */
+export type ArtifactInsightsForm = {
+  artifact: string;
+  tab: "stats" | "messages";
+  show: "all" | "unread";
+};
+export const artifactInsightsKey = new DataProviderKey<ArtifactInsightsForm>(
+  "artifactInsights",
+);

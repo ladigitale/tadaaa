@@ -48,7 +48,7 @@
     {"name": "salons", "rules": ["salons"], "addons": ["p2p"], "skills": ["jeu"],
      "description": "Salons temps réel entre visiteurs (sonic-p2p : un par page, état partagé, pairs, messages, accès par code) : jeux multijoueur, tableau blanc. À lire avant un artefact où plusieurs personnes jouent ou dessinent ensemble."},
     {"name": "collecte", "rules": ["collecte"], "components": [], "skills": ["dashboard"],
-     "description": "Collecte anonyme (data.sources.<x>.intake : formulaires, votes, scores), sinks et canaux, sauvegarde locale et en ligne (persist), collections en direct. À lire avant un formulaire, un sondage, un classement ou toute donnée envoyée par les visiteurs ; avec la skill d'action donnees-collecte pour l'ouverture et la lecture."},
+     "description": "Collecte anonyme (data.sources.<x>.intake : formulaires, votes, scores), sinks et canaux, sauvegarde locale et en ligne (persist), collections en direct, statistiques d'usage (data.stats.track) et messages des visiteurs à l'auteur·e (data.messages). À lire avant un formulaire, un sondage, un classement ou toute donnée envoyée par les visiteurs ; avec la skill d'action donnees-collecte pour l'ouverture et la lecture."},
     {"name": "lieux", "rules": ["lieux"], "addons": ["map", "anchor"], "skills": ["carte"],
      "description": "Lieux partagés par GPS (data.places : balises, notes de terrain, fils de discussion, mode carte), carte MapLibre (sonic-map) et ancrage sur le réel (sonic-anchor-ref, sonic-anchor, sonic-anchor-view). À lire avant une carte participative, une chasse au trésor ou une balise posée dans un lieu."},
     {"name": "io", "rules": ["io"], "components": [], "skills": [],

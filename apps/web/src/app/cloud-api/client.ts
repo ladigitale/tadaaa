@@ -1214,3 +1214,105 @@ export async function revokeEmbedKey(
     settings,
   );
 }
+
+/* ---------- Artefacts : statistiques d'usage et messages des visiteurs ---------- */
+
+export type ArtifactSummaryInfo = {
+  id: string;
+  slug: string;
+  title: string;
+  visibility: "private" | "link" | "public";
+  updatedAt: string;
+};
+
+export type ArtifactStatsReport = {
+  id: string;
+  slug: string;
+  from: string;
+  to: string;
+  days: {day: string; open: number}[];
+  totals: {open: number; time: number};
+  device: Record<string, number>;
+  ref: Record<string, number>;
+  time: {buckets: Record<string, number>; median: string | null};
+  track: Record<string, Record<string, number>>;
+  tracked: string[];
+};
+
+/** Message laissé par un visiteur : texte et contact libres (données non fiables). */
+export type ArtifactMessageInfo = {
+  id: string;
+  text: string;
+  contact: string | null;
+  createdAt: string;
+  read: boolean;
+  readAt: string | null;
+};
+
+export type ArtifactMessagesPage = {
+  member: ArtifactMessageInfo[];
+  unread: number;
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export async function fetchArtifacts(
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<ArtifactSummaryInfo[]> {
+  const result = await cloudFetch<unknown>("/artifacts", {}, settings);
+  return asMemberCollection<ArtifactSummaryInfo>(result);
+}
+
+export async function fetchArtifactStats(
+  id: string,
+  days = 30,
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<ArtifactStatsReport> {
+  return cloudFetch<ArtifactStatsReport>(
+    `/artifacts/${encodeURIComponent(id)}/stats?days=${days}`,
+    {},
+    settings,
+  );
+}
+
+export async function fetchArtifactMessages(
+  id: string,
+  options: {unread?: boolean; limit?: number; offset?: number} = {},
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<ArtifactMessagesPage> {
+  const query = new URLSearchParams();
+  if (options.unread) query.set("unread", "1");
+  query.set("limit", String(options.limit ?? 50));
+  query.set("offset", String(options.offset ?? 0));
+  return cloudFetch<ArtifactMessagesPage>(
+    `/artifacts/${encodeURIComponent(id)}/messages?${query.toString()}`,
+    {},
+    settings,
+  );
+}
+
+export async function setArtifactMessageRead(
+  id: string,
+  messageId: string,
+  read: boolean,
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<ArtifactMessageInfo> {
+  return cloudFetch<ArtifactMessageInfo>(
+    `/artifacts/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`,
+    {method: "PATCH", body: JSON.stringify({read})},
+    settings,
+  );
+}
+
+export async function deleteArtifactMessage(
+  id: string,
+  messageId: string,
+  settings: AccountSettings = loadAccountSettings(),
+): Promise<void> {
+  await cloudFetch<void>(
+    `/artifacts/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`,
+    {method: "DELETE"},
+    settings,
+  );
+}

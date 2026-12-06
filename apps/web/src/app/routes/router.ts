@@ -10,6 +10,7 @@ import accountResetPage from "./account/reset/page";
 import accountVerifyPage from "./account/verify/page";
 import accountPage from "./account/page";
 import connectivityActivityPage from "./connectivity/activity/page";
+import connectivityArtifactsPage from "./connectivity/artifacts/page";
 import connectivityAssistantPage from "./connectivity/assistant/page";
 import connectivityEmbedsPage from "./connectivity/embeds/page";
 import connectivityMcpPage from "./connectivity/mcp/page";
@@ -77,6 +78,10 @@ const connectivityActivityDefaultLayoutRoutes = {
     "/connectivity/activity$": connectivityActivityPage
 }        
 
+const connectivityArtifactsDefaultLayoutRoutes = {
+    "/connectivity/artifacts$": connectivityArtifactsPage
+}        
+
 const connectivityAssistantDefaultLayoutRoutes = {
     "/connectivity/assistant$": connectivityAssistantPage
 }        
@@ -99,6 +104,7 @@ const connectivityWebhooksDefaultLayoutRoutes = {
 
 const connectivityDefaultLayoutRoutes = {
     "/connectivity/activity\\b": () => html`<sonic-router .basePath=${basePath} .routes=${connectivityActivityDefaultLayoutRoutes}></sonic-router>`,
+    "/connectivity/artifacts\\b": () => html`<sonic-router .basePath=${basePath} .routes=${connectivityArtifactsDefaultLayoutRoutes}></sonic-router>`,
     "/connectivity/assistant\\b": () => html`<sonic-router .basePath=${basePath} .routes=${connectivityAssistantDefaultLayoutRoutes}></sonic-router>`,
     "/connectivity/embeds\\b": () => html`<sonic-router .basePath=${basePath} .routes=${connectivityEmbedsDefaultLayoutRoutes}></sonic-router>`,
     "/connectivity/mcp\\b": () => html`<sonic-router .basePath=${basePath} .routes=${connectivityMcpDefaultLayoutRoutes}></sonic-router>`,

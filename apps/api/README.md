@@ -31,3 +31,12 @@ For PHP outside Docker, override in `.env.local`:
 # Published Postgres port from compose.override.yaml (default 5433)
 DATABASE_URL="postgresql://app:!ChangeMe!@127.0.0.1:5433/tada?serverVersion=16&charset=utf8"
 ```
+
+## Tests
+
+```bash
+bin/phpunit tests/Functional tests/Service/ArtifactStatsServiceTest.php
+```
+
+Les tests fonctionnels (`tests/Functional`) utilisent la base `<DATABASE_URL>_test`, migrée au préalable :
+`bin/console doctrine:migrations:migrate --env=test` ; sans elle, ils sont ignorés.

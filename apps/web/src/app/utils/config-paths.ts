@@ -16,6 +16,7 @@ export type ConfigSection =
   | "assistant"
   | "webhooks"
   | "embeds"
+  | "artifactInsights"
   | "activity"
   | "usage"
   | "sync"
@@ -41,6 +42,7 @@ export const SECTION_PATHS: Record<ConfigSection, string> = {
   assistant: "/connectivity/assistant",
   webhooks: "/connectivity/webhooks",
   embeds: "/connectivity/embeds",
+  artifactInsights: "/connectivity/artifacts",
   activity: "/connectivity/activity",
   usage: "/connectivity/usage",
   sync: "/data/sync",
