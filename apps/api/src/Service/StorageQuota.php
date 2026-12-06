@@ -51,18 +51,25 @@ final class StorageQuota
               AND t.deleted_at IS NULL
         SQL;
 
+        // Versions et records sommés séparément : les joindre ensemble multipliait les lignes
+        // (versions × records) et recopiait chaque document autant de fois.
         $sqlArtifacts = <<<'SQL'
-            SELECT COALESCE(SUM(
-                COALESCE(octet_length(v.document::text), 0)
-                + COALESCE(octet_length(r.data::text), 0)
-                + 256
-            ), 0)::bigint AS bytes
-            FROM artifacts a
-            INNER JOIN datasets d ON d.id = a.dataset_id
-            LEFT JOIN artifact_versions v ON v.artifact_id = a.id
-            LEFT JOIN artifact_collections c ON c.artifact_id = a.id
-            LEFT JOIN artifact_records r ON r.collection_id = c.id
-            WHERE d.owner_id = :owner
+            SELECT COALESCE(
+                (SELECT COUNT(*) * 256 FROM artifacts a
+                    INNER JOIN datasets d ON d.id = a.dataset_id
+                    WHERE d.owner_id = :owner), 0
+            ) + COALESCE(
+                (SELECT SUM(COALESCE(octet_length(v.document::text), 0) + 256) FROM artifact_versions v
+                    INNER JOIN artifacts a ON a.id = v.artifact_id
+                    INNER JOIN datasets d ON d.id = a.dataset_id
+                    WHERE d.owner_id = :owner), 0
+            ) + COALESCE(
+                (SELECT SUM(COALESCE(octet_length(r.data::text), 0) + 256) FROM artifact_records r
+                    INNER JOIN artifact_collections c ON c.id = r.collection_id
+                    INNER JOIN artifacts a ON a.id = c.artifact_id
+                    INNER JOIN datasets d ON d.id = a.dataset_id
+                    WHERE d.owner_id = :owner), 0
+            ) AS bytes
         SQL;
 
         $sqlAssets = <<<'SQL'
