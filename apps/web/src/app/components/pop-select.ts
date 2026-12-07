@@ -3,10 +3,12 @@ import "@supersoniks/concorde/menu";
 import "@supersoniks/concorde/menu-item";
 import "@supersoniks/concorde/button";
 import "@supersoniks/concorde/icon";
+import "@supersoniks/concorde/input";
 import {css, html, LitElement, nothing} from "lit";
 import {customElement, property, state} from "lit/decorators.js";
 import {ICON_LIBRARY, ICON_PREFIX} from "../icons";
 import {tx} from "../i18n";
+import {set} from "../../utils/dataprovider";
 import {formLabelStyles} from "../styles/form-label";
 import tailwind from "../../css/tailwind";
 
@@ -16,7 +18,11 @@ export type PopSelectOption = {
   icon?: string;
   /** Option « tout sélectionner » (FormCheckable checksAll) — mode multi uniquement. */
   checksAll?: boolean;
+  /** Texte supplémentaire pris en compte par la recherche (ex. slug). */
+  keywords?: string;
 };
+
+let searchProviderCount = 0;
 
 export type PopSelectMode = "radio" | "unique" | "multi";
 
@@ -29,6 +35,10 @@ export type PopSelectMode = "radio" | "unique" | "multi";
  *
  * Sur l’option `checksAll`, FormCheckable pose `[indeterminate]` en sélection partielle :
  * on affiche alors une icône minus (comme sonic-checkbox).
+ *
+ * Avec `searchPlaceholder`, le panneau ajoute un champ de recherche (filtre sur le libellé
+ * et `keywords`) au-dessus d’une liste défilante bornée à la hauteur de l’écran.
+ * Le champ écrit dans un DataProvider propre à l’instance, jamais dans le formulaire.
  */
 @customElement("pop-select")
 export class PopSelect extends LitElement {
@@ -58,6 +68,22 @@ export class PopSelect extends LitElement {
 
       sonic-menu-item[checksAll][indeterminate] sonic-icon[data-indeterminate] {
         display: inline-flex !important;
+      }
+
+      .pop-select-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        max-width: calc(100vw - 2rem);
+        padding: 0.5rem;
+      }
+
+      .pop-select-list {
+        max-height: min(60vh, 420px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
       }
     `,
   ];
@@ -94,6 +120,19 @@ export class PopSelect extends LitElement {
 
   @property({type: String})
   minWidth = "10rem";
+
+  /** Active la recherche dans le panneau (placeholder du champ). */
+  @property({type: String})
+  searchPlaceholder = "";
+
+  /** Libellé affiché quand la recherche ne trouve rien. */
+  @property({type: String})
+  emptyLabel = "";
+
+  @state()
+  private query = "";
+
+  private readonly searchProvider = `popSelectSearch${++searchProviderCount}`;
 
   /** Miroir local pour maj immédiate du trigger au clic. */
   @state()
@@ -189,6 +228,7 @@ export class PopSelect extends LitElement {
 
     if (this.mode === "radio" || this.mode === "unique") {
       this.displayValue = itemValue;
+      this.resetSearch();
       return;
     }
 
@@ -209,6 +249,27 @@ export class PopSelect extends LitElement {
     else selected.add(itemValue);
     this.displayValue = [...selected];
   };
+
+  private get filteredOptions(): PopSelectOption[] {
+    const needle = this.query.trim().toLocaleLowerCase();
+    if (!this.searchPlaceholder || !needle) return this.options;
+    return this.options.filter((option) =>
+      `${option.label} ${option.keywords ?? ""}`
+        .toLocaleLowerCase()
+        .includes(needle),
+    );
+  }
+
+  private onSearchInput = (event: Event) => {
+    const input = event.currentTarget as {value?: unknown} | null;
+    this.query = typeof input?.value === "string" ? input.value : "";
+  };
+
+  private resetSearch() {
+    if (!this.searchPlaceholder || !this.query) return;
+    this.query = "";
+    set(this.searchProvider, {q: ""});
+  }
 
   private renderItemSuffix(option: PopSelectOption) {
     if (option.checksAll) {
@@ -245,10 +306,53 @@ export class PopSelect extends LitElement {
     `;
   }
 
-  render() {
+  private renderMenu(asContent: boolean) {
     const mode = this.mode;
     const fieldName = this.name;
+    const options = this.filteredOptions;
+    return html`
+      <sonic-menu
+        slot=${asContent ? "content" : nothing}
+        direction="column"
+        align="left"
+        size=${this.size}
+        minWidth=${this.minWidth}
+        @click=${this.onMenuActivate}
+      >
+        ${options.map(
+          (option) => html`
+            <sonic-menu-item
+              name=${fieldName}
+              value=${option.value}
+              ?radio=${mode === "radio"}
+              ?unique=${mode === "unique"}
+              ?checksAll=${Boolean(option.checksAll)}
+            >
+              ${option.icon
+                ? html`
+                    <sonic-icon
+                      slot="prefix"
+                      library=${ICON_LIBRARY}
+                      prefix=${ICON_PREFIX}
+                      name=${option.icon}
+                      size="sm"
+                    ></sonic-icon>
+                  `
+                : nothing}
+              ${option.label} ${this.renderItemSuffix(option)}
+            </sonic-menu-item>
+          `,
+        )}
+        ${options.length === 0 && this.emptyLabel
+          ? html`<sonic-menu-item disabled data-on-select="keep"
+              >${this.emptyLabel}</sonic-menu-item
+            >`
+          : nothing}
+      </sonic-menu>
+    `;
+  }
 
+  render() {
     return html`
       ${this.showLabel && this.label
         ? html`<label class="form-label">${this.label}</label>`
@@ -281,39 +385,34 @@ export class PopSelect extends LitElement {
           ></sonic-icon>
         </sonic-button>
 
-        <sonic-menu
-          slot="content"
-          direction="column"
-          align="left"
-          size=${this.size}
-          minWidth=${this.minWidth}
-          @click=${this.onMenuActivate}
-        >
-          ${this.options.map(
-            (option) => html`
-              <sonic-menu-item
-                name=${fieldName}
-                value=${option.value}
-                ?radio=${mode === "radio"}
-                ?unique=${mode === "unique"}
-                ?checksAll=${Boolean(option.checksAll)}
-              >
-                ${option.icon
-                  ? html`
-                      <sonic-icon
-                        slot="prefix"
-                        library=${ICON_LIBRARY}
-                        prefix=${ICON_PREFIX}
-                        name=${option.icon}
-                        size="sm"
-                      ></sonic-icon>
-                    `
-                  : nothing}
-                ${option.label} ${this.renderItemSuffix(option)}
-              </sonic-menu-item>
-            `,
-          )}
-        </sonic-menu>
+        ${this.searchPlaceholder
+          ? html`
+              <div slot="content" class="pop-select-panel">
+                <div
+                  data-on-select="keep"
+                  formDataProvider=${this.searchProvider}
+                >
+                  <sonic-input
+                    name="q"
+                    type="search"
+                    size=${this.size}
+                    placeholder=${this.searchPlaceholder}
+                    aria-label=${this.searchPlaceholder}
+                    @input=${this.onSearchInput}
+                  >
+                    <sonic-icon
+                      slot="prefix"
+                      library=${ICON_LIBRARY}
+                      prefix=${ICON_PREFIX}
+                      name="search"
+                      size="sm"
+                    ></sonic-icon>
+                  </sonic-input>
+                </div>
+                <div class="pop-select-list">${this.renderMenu(false)}</div>
+              </div>
+            `
+          : this.renderMenu(true)}
       </sonic-pop>
     `;
   }

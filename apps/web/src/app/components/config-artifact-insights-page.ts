@@ -236,6 +236,7 @@ export class ConfigArtifactInsightsPage extends LitElement {
     const options = this.artifacts.map((a) => ({
       value: a.id,
       label: a.title || a.slug,
+      keywords: a.slug,
     }));
     const selected =
       this.artifacts.find(
@@ -259,6 +260,8 @@ export class ConfigArtifactInsightsPage extends LitElement {
           size="sm"
           variant="outline"
           minWidth="16rem"
+          searchPlaceholder=${tx("artifact_insights.search_ph")}
+          emptyLabel=${tx("artifact_insights.search_empty")}
           .value=${selected}
           .options=${options}
         ></pop-select>
