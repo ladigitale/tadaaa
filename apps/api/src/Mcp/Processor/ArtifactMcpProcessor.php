@@ -33,6 +33,7 @@ use App\Mcp\Tool\PromoteArtifactTool;
 use App\Mcp\Tool\PublishArtifactTool;
 use App\Mcp\Tool\ReadArtifactDataTool;
 use App\Mcp\Tool\RenderArtifactTool;
+use App\Mcp\Tool\ExportStandaloneAppTool;
 use App\Mcp\Tool\SimulateStoreTool;
 use App\Mcp\Tool\RunArtifactTool;
 use App\Mcp\Tool\GetArtifactRunTool;
@@ -54,6 +55,7 @@ use App\Service\ArtifactIcons;
 use App\Service\ArtifactKits;
 use App\Service\ArtifactMessageService;
 use App\Service\ArtifactRenderer;
+use App\Service\ArtifactStandaloneExporter;
 use App\Service\ArtifactRunService;
 use App\Service\ArtifactService;
 use App\Service\ArtifactSkills;
@@ -102,6 +104,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
         private readonly ?\App\Service\ArtifactApisCatalog $apisCatalog = null,
         private readonly ?ArtifactStatsService $usageStats = null,
         private readonly ?ArtifactMessageService $messages = null,
+        private readonly ?ArtifactStandaloneExporter $standalone = null,
     ) {
     }
 
@@ -135,6 +138,8 @@ final class ArtifactMcpProcessor implements ProcessorInterface
                 ->search($this->emptyToNull($data->query), $this->emptyToNull($data->category)),
             $data instanceof SimulateStoreTool => $this->simulate($user, $data, $context),
             $data instanceof RenderArtifactTool => $this->render($user, $data, $png, $context),
+            $data instanceof ExportStandaloneAppTool => ($this->standalone ?? throw new BadRequestHttpException('Export indisponible.'))
+                ->export($user, $this->artifactRef($data->id, $data->slug), $this->emptyToNull($data->theme)),
             $data instanceof RunArtifactTool => $this->runArtifact($user, $data, $context),
             $data instanceof GetArtifactRunTool => $this->getRun($user, $data),
             $data instanceof StreamArtifactEventsTool => $this->streams->emitAsUser(
@@ -926,6 +931,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             $data instanceof UnlinkArtifactRunsTool => 'unlink_artifact_runs',
             $data instanceof ListArtifactToolsTool => 'list_artifact_tools',
             $data instanceof RenderArtifactTool => 'render_artifact',
+            $data instanceof ExportStandaloneAppTool => 'export_standalone_app',
             $data instanceof PublishArtifactTool => 'publish_artifact',
             $data instanceof UpdateArtifactTool => 'update_artifact',
             $data instanceof PromoteArtifactTool => 'promote_artifact',

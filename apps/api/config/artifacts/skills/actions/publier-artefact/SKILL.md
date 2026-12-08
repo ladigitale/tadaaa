@@ -3,7 +3,7 @@ name: publier-artefact
 description: "Publier et partager un artefact Tadaaa : visibilité private / link / public, brouillon puis promote_artifact, lien secret et sa rotation, icône d'application, image de partage og:image, intégration sur un autre site (embed.js), suppression. À utiliser au moment de mettre en ligne, de rendre public ou de partager un artefact."
 metadata:
   famille: action
-  outils: publish_artifact update_artifact promote_artifact delete_artifact
+  outils: publish_artifact update_artifact promote_artifact delete_artifact export_standalone_app
 ---
 # Publier et partager
 
@@ -32,6 +32,10 @@ Changer : `update_artifact(slug, visibility: "link")`. Jamais `public` sans acco
 ## Intégrer ailleurs
 - `<script src="https://artifacts.tadaaa.space/embed.js" data-artifact="slug" data-height="600" async></script>` (`data-key` = jeton d'un artefact `link`, `data-view`, `data-theme`) ou `<artifact-embed slug="…">`. Un artefact plein écran a besoin d'une hauteur.
 - En intégration, pas de sauvegarde en ligne ni de lecture de l'adresse de la page.
+
+## App autonome (fichier à envoyer)
+- `export_standalone_app(slug)` : un seul fichier HTML qui s'ouvre hors ligne, même site coupé (modules, données lisibles, assets, icônes, polices compris ; 2 à 20 Mo). Ouvert avec internet, il charge la dernière version si l'artefact est `public` ou `link` ; `private` garde la version exportée.
+- Donner l'`url` renvoyée telle quelle : téléchargement sans connexion, adresse secrète valable 24 h. Mêmes droits que le bouton « Télécharger l'app » de la page d'édition.
 
 ## Supprimer
 - `delete_artifact(slug)` est irréversible (versions, assets, données) : demander confirmation.
