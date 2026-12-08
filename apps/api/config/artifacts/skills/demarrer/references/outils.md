@@ -19,6 +19,7 @@ Lecture seule (sans effet) : marquées `readOnlyHint` dans les annotations des o
 - `restore_artifact_version` : revenir à une version précédente (nouvelle version identique).
 - `promote_artifact` : mettre en ligne le brouillon.
 - `delete_artifact` : supprimer (irréversible).
+- `export_standalone_app` : app autonome en un fichier HTML (hors ligne, à envoyer) ; renvoie une URL de téléchargement valable 24 h.
 
 ## Tester
 - `simulate_store` : rejouer des actions sur un réducteur, sans navigateur.
