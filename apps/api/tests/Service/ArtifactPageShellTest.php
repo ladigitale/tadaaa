@@ -86,6 +86,26 @@ final class ArtifactPageShellTest extends TestCase
         self::assertSame('Le <jeu>', $data['name']);
     }
 
+    public function testServerRenderedViewCoversPageUntilViewer(): void
+    {
+        $ssr = '<ssr-sonic-button data-ssr-bind="x"><template shadowrootmode="open"><b>OK</b></template>$1 \\1 €</ssr-sonic-button>';
+        $html = ArtifactPageShell::render(self::INDEX, self::page(['ssr' => $ssr]));
+
+        self::assertStringContainsString('<main id="static-intro" data-ssr style="position:fixed;inset:0;', $html);
+        self::assertStringContainsString($ssr, $html);
+        // Titre et description gardés pour les lecteurs, masqués à l'écran.
+        self::assertMatchesRegularExpression('#<h1 style="position:absolute;[^"]*">Le &lt;jeu&gt;</h1>#', $html);
+        self::assertStringNotContainsString('<img src="https://api.tadaaa.space/a.png"', $html);
+    }
+
+    public function testNoServerRenderKeepsStaticIntro(): void
+    {
+        $html = ArtifactPageShell::render(self::INDEX, self::page(['ssr' => null]));
+
+        self::assertStringNotContainsString('data-ssr', $html);
+        self::assertStringContainsString('<h1>Le &lt;jeu&gt;</h1>', $html);
+    }
+
     public function testNotIndexableAndUnsafeColor(): void
     {
         $html = ArtifactPageShell::render(self::INDEX, self::page([

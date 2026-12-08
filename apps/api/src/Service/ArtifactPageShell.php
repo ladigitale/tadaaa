@@ -33,6 +33,7 @@ final class ArtifactPageShell
      *   updatedAt?: ?string,
      *   siteUrl: string,
      *   type?: string,
+     *   ssr?: ?string,
      * } $page
      */
     public static function render(string $indexHtml, array $page): string
@@ -43,7 +44,8 @@ final class ArtifactPageShell
 
         // Identité du site retirée : titre, description, canonique, Open Graph / Twitter, données structurées.
         $siteTitle = preg_match('#<title>(.*?)</title>#s', $indexHtml, $m) === 1 ? html_entity_decode($m[1], \ENT_QUOTES | \ENT_HTML5, 'UTF-8') : 'Artefacts';
-        $html = preg_replace('#<title>.*?</title>#s', '<title data-site-title="'.$esc($siteTitle).'">'.$esc($title).'</title>', $indexHtml, 1) ?? $indexHtml;
+        $titleTag = '<title data-site-title="'.$esc($siteTitle).'">'.$esc($title).'</title>';
+        $html = preg_replace_callback('#<title>.*?</title>#s', static fn (): string => $titleTag, $indexHtml, 1) ?? $indexHtml;
         $html = preg_replace([
             // Valeurs entre guillemets lues en entier : une description peut contenir `>` (« /<slug> »).
             '#\s*<meta\s+name="description"(?:"[^"]*"|[^">])*>#i',
@@ -94,7 +96,7 @@ final class ArtifactPageShell
             $head .= '    <style data-artifact-page>:root{background-color:'.$colors['bg'].'}</style>'."\n";
         }
         $head .= '    <script type="application/ld+json" data-artifact-page>'.self::jsonLd($page).'</script>'."\n";
-        $html = preg_replace('#\s*</head>#', $head.'  </head>', $html, 1) ?? $html;
+        $html = preg_replace_callback('#\s*</head>#', static fn (): string => $head.'  </head>', $html, 1) ?? $html;
 
         // Contenu lisible sans JavaScript (moteurs, lecteurs, agents) : remplace celui du site.
         $style = 'max-width:44rem;margin:0 auto;padding:2.5rem 1rem;font-family:system-ui,sans-serif;line-height:1.6'
@@ -105,8 +107,22 @@ final class ArtifactPageShell
             .'<p><img src="'.$esc($page['image']).'" alt="'.$esc($page['imageAlt']).'" width="600" style="max-width:100%;height:auto" /></p>'
             .'<p><a href="'.$esc($page['siteUrl']).'/" style="color:inherit">Artefacts</a></p>'
             .'</main>';
+        $ssr = $page['ssr'] ?? null;
+        if (\is_string($ssr) && $ssr !== '') {
+            // Rendu serveur de la vue par défaut (ArtifactSsr) : par-dessus la page jusqu'à ce que le viewer ait
+            // rendu la vue (main.ts du viewer, `data-ssr`) ; titre et description gardés pour les lecteurs.
+            $hidden = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+            $cover = 'position:fixed;inset:0;overflow:auto;z-index:2147483000;background:'.($colors['bg'] ?? 'var(--sc-base,Canvas)')
+                .($colors['ink'] !== null ? ';color:'.$colors['ink'] : '');
+            $intro = '<main id="static-intro" data-ssr style="'.$esc($cover).'">'
+                .'<h1 style="'.$hidden.'">'.$esc($title).'</h1>'
+                .($description !== '' ? '<p style="'.$hidden.'">'.$esc($description).'</p>' : '')
+                .$ssr
+                .'</main>';
+        }
 
-        return preg_replace('#<main id="static-intro".*?</main>#s', $intro, $html, 1) ?? $html;
+        // Callback : `$1` ou `\\1` d'un titre ou d'une expression JSONata du rendu ne sont pas des références.
+        return preg_replace_callback('#<main id="static-intro".*?</main>#s', static fn (): string => $intro, $html, 1) ?? $html;
     }
 
     /**
