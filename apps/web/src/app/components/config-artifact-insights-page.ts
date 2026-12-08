@@ -56,9 +56,20 @@ export class ConfigArtifactInsightsPage extends LitElement {
   @state() private total = 0;
   @state() private hasMore = false;
 
-  @subscribe(artifactInsightsKey)
+  /**
+   * Abonnements aux feuilles : le sélecteur et les boutons radio écrivent `artifact` / `show` dans l'objet
+   * du formulaire, ce qui ne notifie pas un abonné à l'objet entier (il garderait l'ancienne valeur).
+   */
+  @subscribe(artifactInsightsKey.artifact)
   @state()
-  form: ArtifactInsightsForm = {...DEFAULT_FORM};
+  artifact = "";
+
+  @subscribe(artifactInsightsKey.show)
+  @state()
+  show: ArtifactInsightsForm["show"] = "all";
+
+  /** Dernière requête lancée : une réponse plus ancienne (changement rapide d'artefact) est ignorée. */
+  private requestSeq = 0;
 
   connectedCallback() {
     super.connectedCallback();
@@ -74,17 +85,19 @@ export class ConfigArtifactInsightsPage extends LitElement {
   }
 
   @handle(artifactInsightsKey.artifact)
-  onArtifactChange(_artifact: string) {
+  onArtifactChange(artifact: string) {
+    this.artifact = artifact ?? "";
     void this.reload();
   }
 
   @handle(artifactInsightsKey.show)
-  onShowChange(_show: string) {
-    void this.reloadMessages();
+  onShowChange(show: ArtifactInsightsForm["show"]) {
+    this.show = show === "unread" ? "unread" : "all";
+    void this.reloadMessages().catch((error) => showError(error));
   }
 
   private get artifactId(): string {
-    return this.form?.artifact ?? "";
+    return this.artifact ?? "";
   }
 
   private async loadArtifacts() {
@@ -98,10 +111,7 @@ export class ConfigArtifactInsightsPage extends LitElement {
         (a) => a.id === current || a.slug === current
       );
       if (!known && this.artifacts.length > 0) {
-        set(artifactInsightsKey.path, {
-          ...this.form,
-          artifact: this.artifacts[0].id,
-        });
+        set(artifactInsightsKey.artifact, this.artifacts[0].id);
       } else if (current) {
         await this.reload();
       }
@@ -115,18 +125,21 @@ export class ConfigArtifactInsightsPage extends LitElement {
   private async reload() {
     const id = this.artifactId;
     if (!id || !this.connected) return;
+    const seq = ++this.requestSeq;
     this.loading = true;
     try {
       const [stats] = await Promise.all([
         fetchArtifactStats(id, DAYS),
         this.reloadMessages(),
       ]);
+      if (seq !== this.requestSeq) return;
       this.stats = stats;
     } catch (error) {
+      if (seq !== this.requestSeq) return;
       this.stats = null;
       await showError(error);
     } finally {
-      this.loading = false;
+      if (seq === this.requestSeq) this.loading = false;
     }
   }
 
@@ -134,17 +147,20 @@ export class ConfigArtifactInsightsPage extends LitElement {
     const id = this.artifactId;
     if (!id || !this.connected) return;
     const offset = append ? this.messages.length : 0;
+    const unreadOnly = this.show === "unread";
     const page = await fetchArtifactMessages(id, {
-      unread: this.form?.show === "unread",
+      unread: unreadOnly,
       limit: PAGE,
       offset,
     });
+    // Artefact ou filtre changé pendant la requête : la réponse ne correspond plus à l'écran.
+    if (id !== this.artifactId || unreadOnly !== (this.show === "unread")) return;
     this.messages = append ? [...this.messages, ...page.member] : page.member;
     this.unread = page.unread;
     this.total = page.total;
     this.hasMore =
       offset + page.member.length <
-      (this.form?.show === "unread" ? page.unread : page.total);
+      (unreadOnly ? page.unread : page.total);
   }
 
   private onMore = async () => {
