@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Service\ArtifactAppIcon;
 use App\Service\ArtifactDataService;
 use App\Service\ArtifactPageImage;
+use App\Service\ArtifactSsr;
 use App\Service\ArtifactPageShell;
 use App\Service\ArtifactService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -36,6 +37,7 @@ final class PublicArtifactController extends AbstractController
         /** dist/ du viewer servi par le site Artefacts (même montage que le rendu) : son index.html. */
         #[Autowire('%env(default::RENDER_VIEWER_DIST)%')]
         private readonly ?string $viewerDist = null,
+        private readonly ?ArtifactSsr $ssr = null,
     ) {
     }
 
@@ -426,6 +428,8 @@ final class PublicArtifactController extends AbstractController
                 'updatedAt' => \is_string($body['updatedAt'] ?? null) ? $body['updatedAt'] : null,
                 'siteUrl' => $this->siteUrl($slug),
                 'type' => \in_array('Jeu', $tags, true) ? 'VideoGame' : 'CreativeWork',
+                // Vue par défaut rendue sur le serveur (première image avant le viewer), en cache par document.
+                'ssr' => $this->ssr?->render($slug, $document),
             ]);
         }
         $response = new Response($html);
