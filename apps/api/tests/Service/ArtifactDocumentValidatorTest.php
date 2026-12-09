@@ -152,11 +152,11 @@ final class ArtifactDocumentValidatorTest extends TestCase
     public function testPageFrame(): void
     {
         $doc = $this->minimalDoc();
-        $doc['page'] = ['padding' => 'none', 'background' => '#06070a', 'nav' => 'none'];
+        $doc['page'] = ['padding' => 'none', 'background' => '#06070a', 'nav' => 'none', 'ssr' => true];
         $result = $this->validator->validate($doc);
         self::assertTrue($result['valid'], json_encode($result['errors']));
 
-        foreach ([['padding' => 'huge'], ['background' => 'url(https://x.test/a.png)'], ['background' => 'red;color:blue'], ['margin' => 0], ['nav' => 'menu'], 'plein'] as $bad) {
+        foreach ([['ssr' => 'oui'], ['ssr' => 1], ['padding' => 'huge'], ['background' => 'url(https://x.test/a.png)'], ['background' => 'red;color:blue'], ['margin' => 0], ['nav' => 'menu'], 'plein'] as $bad) {
             $doc['page'] = $bad;
             self::assertFalse($this->validator->validate($doc)['valid'], json_encode($bad));
         }
@@ -912,7 +912,8 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertArrayHasKey('a2ui', $targeted['rules']);
         self::assertArrayHasKey('interdit', $targeted['rules']);
         self::assertFalse(isset($targeted['rules']['audio']) || isset($targeted['examples']) || isset($targeted['scripts']));
-        self::assertLessThan(20_000, \strlen((string) json_encode($targeted)));
+        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique).
+        self::assertLessThan(20_200, \strlen((string) json_encode($targeted)));
         $full = $validator->mcpCatalogPayload(true);
         self::assertArrayHasKey('audio', $full['rules']);
         self::assertArrayHasKey('examples', $full);

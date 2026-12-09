@@ -495,7 +495,7 @@ final class ArtifactDocumentValidator
                 'recettes' => $this->recipesRule(),
                 'icone' => 'Optionnel : icône d’application, "icon": {"emoji": "📍", "background": "#111", "color": "#fff"} (ou "text": 1 à 3 lettres ; ou "src": "@asset:icone.png", carré 512 px) : favicon de l’onglet, couleur du navigateur et icône quand on installe l’artefact sur l’écran d’accueil (manifeste servi par l’API). Sans icon : initiale du titre sur fond sombre.',
                 'image' => 'Image de partage du lien (og:image) : capture de la vue par défaut. "image": {"view": "id", "wait": 2000, "steps": [{"click": "sonic-button"}, {"wait": 1500}]} (steps : franchir un écran d’accueil avant la capture ; click, press, hold, wait ; 8 étapes, 8 s) | {"mode": "carte"} | {"src": "@asset:apercu.png", "alt": "…"} (1200 × 630).',
-                'page' => 'Optionnel : cadre de la page, "page": {"padding": "none"|"compact"|"normal" (défaut normal : marge du viewer ; none = plein cadre, pour un jeu ou une scène), "background": couleur CSS du fond de toute la page (#hex, rgb(), hsl(), nom ou var(--sc-…)), "nav": "tabs"|"none" (défaut tabs : barre d’onglets du viewer quand il y a plusieurs vues ; none = le document dessine ses onglets, voir la règle « navigation »)}.',
+                'page' => 'Optionnel : cadre de la page, "page": {"padding": "none"|"compact"|"normal" (défaut normal : marge du viewer ; none = plein cadre, pour un jeu ou une scène), "background": couleur CSS du fond de toute la page (#hex, rgb(), hsl(), nom ou var(--sc-…)), "nav": "tabs"|"none" (défaut tabs : barre d’onglets du viewer quand il y a plusieurs vues ; none = le document dessine ses onglets, voir la règle « navigation »), "ssr": true|false (skill design)}.',
                 'navigation' => 'views[].id = hash URL (#stats). defaultView si hash absent. views[].hidden = true : vue absente des onglets (accessible par son #id). '
                     .'Onglets : le viewer affiche un sonic-menu de sonic-menu-item radio branchés sur le DataProvider artifactView ({view} = id de la vue affichée), l’onglet actif est rendu par Concorde. Pour des onglets dans la palette de l’artefact : "page": {"nav": "none"} puis, dans les vues, {"tagName":"sonic-menu","attributes":{"direction":"row"},"nodes":[{"tagName":"sonic-menu-item","attributes":{"radio":true,"formDataProvider":"artifactView","name":"view","value":"stats"},"textContent":"Stats"}, …]} (à répéter dans chaque vue, ou dans une vue qui les contient toutes) ; lire la vue courante : sonic-value dataProvider="artifactView" key="view". Jamais de sonic-button à variant calculé pour des onglets.',
                 'interactive' => 'sonic-store + keyboard/gamepad/gesture/action/ticker + sonic-matrix. Câblage des données : voir la règle « donnees ». '
@@ -944,12 +944,12 @@ final class ArtifactDocumentValidator
     private static function validatePage(mixed $page): array
     {
         if (!\is_array($page) || array_is_list($page) && $page !== []) {
-            return [['path' => '/page', 'message' => 'page doit être un objet {padding, background, nav}.']];
+            return [['path' => '/page', 'message' => 'page doit être un objet {padding, background, nav, ssr}.']];
         }
         $errors = [];
         foreach (array_keys($page) as $k) {
-            if (!\in_array($k, ['padding', 'background', 'nav'], true)) {
-                $errors[] = ['path' => '/page/'.$k, 'message' => 'Clé non autorisée (padding, background, nav).'];
+            if (!\in_array($k, ['padding', 'background', 'nav', 'ssr'], true)) {
+                $errors[] = ['path' => '/page/'.$k, 'message' => 'Clé non autorisée (padding, background, nav, ssr).'];
             }
         }
         if (isset($page['padding']) && !\in_array($page['padding'], ['none', 'compact', 'normal'], true)) {
@@ -957,6 +957,9 @@ final class ArtifactDocumentValidator
         }
         if (isset($page['nav']) && !\in_array($page['nav'], ['tabs', 'none'], true)) {
             $errors[] = ['path' => '/page/nav', 'message' => 'nav : tabs ou none.'];
+        }
+        if (\array_key_exists('ssr', $page) && !\is_bool($page['ssr'])) {
+            $errors[] = ['path' => '/page/ssr', 'message' => 'ssr : true ou false.'];
         }
         if (isset($page['background'])) {
             $bg = $page['background'];
