@@ -58,6 +58,12 @@ Ne pose une question que si l'objet principal ou le public est inconnu.
 | carte | `carte` en plus de l'archétype | |
 Une demande mixte prend l'archétype de son objet principal (un quiz « jeu télé » = jeu ; une page d'événement avec carte = vitrine + carte).
 
+Page publique : le serveur rend le premier écran (sans JavaScript) et l'affiche avant le viewer, sauf quand une scène
+dessinée dans le navigateur (canvas, 3D, shader, carte, vidéo, Markdown) remplit l'écran : le viewer montre alors son
+chargement. `page.ssr: true` force ce rendu quand le premier écran sans JavaScript est déjà le bon (barre d'outils
+autour d'une scène, par exemple) ; `page.ssr: false` le coupe (premier écran calculé dans le navigateur : écran titre,
+état qui dépend du son, de l'heure ou de la page).
+
 ## 4. Système visuel (valeurs par défaut sûres)
 - **Espacements** : échelle 4 / 8 / 12 / 16 / 24 / 32 / 48 / 72 px. Intérieur d'un composant 12–20, entre éléments liés 8–12, entre groupes 24–32, entre sections `clamp(48px,8vw,112px)`. Plus c'est lié, plus c'est proche.
 - **Typo** : 3–4 tailles par écran, rapport ≈1.25 (outil) à ≈1.5+ (vitrine). Corps 15–18 px, `line-height` 1.5–1.65, mesure ≤ 70ch (`max-width:65ch`). Petites capitales d'étiquette : 11–13 px, `letter-spacing:.08em`, `text-transform:uppercase`, `opacity:.6`. Chiffres : `font-variant-numeric:tabular-nums`.
