@@ -35,6 +35,7 @@ final class ArtifactPageShell
      *   type?: string,
      *   ssr?: ?string,
      *   loader?: ?string,
+     *   fonts?: ?string,
      *   data?: ?array{slug: string, k: ?string, json: string},
      * } $page
      */
@@ -97,6 +98,9 @@ final class ArtifactPageShell
             // Couleurs de l'artefact dès la première image (avant le viewer) : plus d'éclair aux couleurs du site.
             $head .= '    <style data-artifact-page>:root{background-color:'.$colors['bg'].'}</style>'."\n";
         }
+        foreach (self::fontTags($page['fonts'] ?? null) as $tag) {
+            $head .= '    '.$tag."\n";
+        }
         $head .= '    <script type="application/ld+json" data-artifact-page>'.self::jsonLd($page).'</script>'."\n";
         $html = preg_replace_callback('#\s*</head>#', static fn (): string => $head.'  </head>', $html, 1) ?? $html;
 
@@ -140,6 +144,33 @@ final class ArtifactPageShell
 
         // Callback : `$1` ou `\\1` d'un titre ou d'une expression JSONata du rendu ne sont pas des références.
         return preg_replace_callback('#<main id="static-intro".*?</main>#s', static fn (): string => $intro, $html, 1) ?? $html;
+    }
+
+    /**
+     * Polices du document pour <head> (`ArtifactSsr::fontHead`, `fontHead` du viewer) : seules passent, une par ligne,
+     * la préconnexion à fonts.gstatic.com, les feuilles Google Fonts sous les `id` du viewer (qu'il garde au lieu de
+     * les recharger) et le préchargement d'une police woff2 en http(s). Les polices arrivent avec la première image.
+     *
+     * @return list<string>
+     */
+    public static function fontTags(?string $fonts): array
+    {
+        $allowed = [
+            '#^<link rel="preconnect" href="https://fonts\.gstatic\.com" crossorigin />$#',
+            '#^<link id="artifact-(?:doc|theme)-fonts" rel="stylesheet" href="https://fonts\.googleapis\.com/css2\?[A-Za-z0-9+:;,@.&=_-]{1,1500}" />$#',
+            '#^<link rel="preload" as="font" type="font/woff2" href="https?://[^\s"\'()\\\\<>]{1,500}" crossorigin />$#',
+        ];
+        $tags = [];
+        foreach (explode("\n", (string) $fonts) as $line) {
+            foreach ($allowed as $re) {
+                if (preg_match($re, $line) === 1) {
+                    $tags[] = $line;
+                    break;
+                }
+            }
+        }
+
+        return \array_slice($tags, 0, 8);
     }
 
     /**
