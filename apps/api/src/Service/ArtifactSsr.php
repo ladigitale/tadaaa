@@ -7,10 +7,11 @@ namespace App\Service;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rendu serveur de la vue par défaut d'un artefact pour sa page (`PublicArtifactController::shell`) : HTML
+ * Rendu serveur de la vue par défaut d'un artefact pour sa page (`PublicArtifactController::shell`), et de l'accueil
+ * du site (`PublicArtifactController::home`) : HTML
  * Declarative Shadow DOM des composants Concorde, produit par le module du viewer (`ssr/ssr.mjs` de
  * RENDER_VIEWER_DIST) via tools/render-artifact/ssr-artifact.mjs, affiché jusqu'à ce que le viewer ait rendu
- * la vue. Un rendu par document (et par build du viewer), gardé dans var/ssr ; un échec, un document refusé
+ * la vue. Un rendu par entrée (et par build du viewer), gardé dans var/ssr ; un échec, un document refusé
  * ou un HTML trop lourd sont gardés aussi (fichier vide) : la page reste alors celle d'avant.
  */
 final class ArtifactSsr
@@ -35,26 +36,55 @@ final class ArtifactSsr
     /** HTML de la vue par défaut de `document` (déjà résolu pour le public), ou null. */
     public function render(string $slug, mixed $document): ?string
     {
+        $out = $this->cached($slug, ['document' => $document]);
+
+        return \is_string($out['html'] ?? null) ? $out['html'] : null;
+    }
+
+    /**
+     * Accueil du site Artefacts (`renderHome` du module) : `{html, head}` avec la sélection de la vitrine, ou null.
+     *
+     * @param array{records: array<mixed>, cards: array<mixed>, apiBase: string} $input
+     *
+     * @return ?array{html: string, head: string}
+     */
+    public function renderHome(array $input): ?array
+    {
+        $out = $this->cached('_home', ['home' => $input]);
+        if (!\is_string($out['html'] ?? null)) {
+            return null;
+        }
+
+        return ['html' => $out['html'], 'head' => \is_string($out['head'] ?? null) ? $out['head'] : ''];
+    }
+
+    /**
+     * Rendu par le module du viewer, en cache par entrée et par build (`{html, head?}` en JSON ; vide si rien).
+     *
+     * @param array<string, mixed> $request
+     *
+     * @return ?array<string, mixed>
+     */
+    private function cached(string $slug, array $request): ?array
+    {
         $module = (string) $this->viewerDist.'/ssr/ssr.mjs';
         if ($this->viewerDist === null || $this->viewerDist === '' || !is_file($module) || !is_file($this->toolDir.'/ssr-artifact.mjs')) {
             return null;
         }
-        $payload = json_encode(['document' => $document], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        $payload = json_encode($request, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
         if ($payload === false) {
             return null;
         }
-        // Clé : document servi + build du viewer (un déploiement d'artifacts refait les rendus).
+        // Clé : entrée + build du viewer (un déploiement d'artifacts refait les rendus).
         $key = sha1($slug."\n".$payload."\n".(string) @filemtime($module).'-'.(string) @filesize($module));
-        $file = $this->cacheDir.'/'.$key.'.html';
+        $file = $this->cacheDir.'/'.$key.'.json';
         if (is_file($file)) {
-            $html = (string) @file_get_contents($file);
-
-            return $html !== '' ? $html : null;
+            return self::decode((string) @file_get_contents($file));
         }
         if (!is_dir($this->cacheDir) && !@mkdir($this->cacheDir, 0700, true) && !is_dir($this->cacheDir)) {
             return null;
         }
-        // Un seul rendu à la fois par document : les autres requêtes attendent son résultat.
+        // Un seul rendu à la fois par entrée : les autres requêtes attendent son résultat.
         $lock = @fopen($file.'.lock', 'c');
         if ($lock === false) {
             return null;
@@ -62,18 +92,16 @@ final class ArtifactSsr
         try {
             flock($lock, LOCK_EX);
             if (is_file($file)) {
-                $html = (string) @file_get_contents($file);
-
-                return $html !== '' ? $html : null;
+                return self::decode((string) @file_get_contents($file));
             }
-            $html = $this->run($payload);
-            file_put_contents($file.'.tmp', $html ?? '');
+            $out = $this->run($payload);
+            file_put_contents($file.'.tmp', $out !== null ? (string) json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '');
             rename($file.'.tmp', $file);
             if (random_int(1, 50) === 1) {
                 $this->purge();
             }
 
-            return $html;
+            return $out;
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -81,7 +109,16 @@ final class ArtifactSsr
         }
     }
 
-    private function run(string $payload): ?string
+    /** @return ?array<string, mixed> */
+    private static function decode(string $json): ?array
+    {
+        $out = $json !== '' ? json_decode($json, true) : null;
+
+        return \is_array($out) ? $out : null;
+    }
+
+    /** @return ?array{html: string, head?: string} */
+    private function run(string $payload): ?array
     {
         $run = SubprocessRunner::run(
             [$this->nodeBinary ?: 'node', '--max-old-space-size=256', $this->toolDir.'/ssr-artifact.mjs'],
@@ -96,15 +133,19 @@ final class ArtifactSsr
         }
         $out = json_decode($run['stdout'], true);
         $html = \is_array($out) && \is_string($out['html'] ?? null) ? $out['html'] : null;
+        if ($html === null || $html === '' || \strlen($html) > self::MAX_HTML_BYTES) {
+            return null;
+        }
+        $head = \is_string($out['head'] ?? null) ? $out['head'] : null;
 
-        return $html !== null && $html !== '' && \strlen($html) <= self::MAX_HTML_BYTES ? $html : null;
+        return $head !== null ? ['html' => $html, 'head' => $head] : ['html' => $html];
     }
 
     /** Retire les rendus de plus de RETENTION_S (anciennes versions, anciens builds ; refaits à la demande). */
     public function purge(): void
     {
         $limit = time() - self::RETENTION_S;
-        foreach (glob($this->cacheDir.'/*.html') ?: [] as $f) {
+        foreach ([...(glob($this->cacheDir.'/*.json') ?: []), ...(glob($this->cacheDir.'/*.html') ?: [])] as $f) {
             if ((int) @filemtime($f) < $limit) {
                 @unlink($f);
             }

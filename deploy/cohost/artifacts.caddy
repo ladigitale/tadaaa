@@ -21,6 +21,27 @@
 		}
 	}
 
+	# Accueil : index.html du viewer avec l'accueil rendu par le serveur (sélection de la vitrine), écrit par l'API.
+	# API en échec, saturée ou injoignable : coquille statique du site, comme avant. Les agents qui demandent le
+	# markdown gardent index.md (même condition que @md_twin d'agent_ready, plus bas).
+	@home {
+		path /
+		not expression `{header.Accept}.contains("text/markdown") || {query.mode} == "agent" || {header.User-Agent}.matches("(?i)(chatgpt|claude|perplexity)-user")`
+	}
+	handle @home {
+		rewrite * /api/public/artifacts/_home
+		reverse_proxy tadaaa-php:80 {
+			header_up Host {$API_SERVER_NAME:api.example.com}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Host {$API_SERVER_NAME:api.example.com}
+			@home_failed status 404 429 5xx
+			handle_response @home_failed {
+				rewrite * /index.html
+				file_server
+			}
+		}
+	}
+
 	# Page d'un artefact pour tous (visiteurs, moteurs, agents qui lisent le HTML) : index.html du viewer avec
 	# l'identité de l'artefact (titre, canonique, Open Graph, données structurées, couleurs, contenu sans JS),
 	# écrite par l'API. Pages statiques et jumeaux markdown (fichiers) gardent leur route. API en échec, saturée ou
@@ -56,11 +77,11 @@
 		}
 	}
 
-	# API injoignable pendant un déploiement : page d'artefact servie par la coquille statique.
+	# API injoignable pendant un déploiement : accueil et page d'artefact servis par la coquille statique.
 	# Codes testés dans l'expression (et non en argument de handle_errors, réservé à Caddy >= 2.8).
 	handle_errors {
 		# Chemin d'origine : celui de la requête est déjà réécrit vers l'API.
-		@page_down expression `{err.status_code} in [502, 503, 504] && {http.request.orig_uri.path}.matches("^/[a-z0-9][a-z0-9-]{2,63}/?$")`
+		@page_down expression `{err.status_code} in [502, 503, 504] && {http.request.orig_uri.path}.matches("^/(?:[a-z0-9][a-z0-9-]{2,63}/?)?$")`
 		handle @page_down {
 			rewrite * /index.html
 			file_server
