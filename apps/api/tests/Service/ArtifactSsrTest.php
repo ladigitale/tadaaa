@@ -40,18 +40,18 @@ final class ArtifactSsrTest extends TestCase
         rmdir($dir);
     }
 
-    public function testHomeRenderReturnsHtmlAndHead(): void
+    public function testAppRenderReturnsHtmlAndHead(): void
     {
         $dir = sys_get_temp_dir().'/ssr-test-'.bin2hex(random_bytes(4));
         mkdir($dir.'/dist/ssr', 0700, true);
-        file_put_contents($dir.'/dist/ssr/ssr.mjs', 'export const renderHome = async (h) => ({html: "<p>" + h.records.length + " " + h.apiBase + "</p>", head: "<link />"});');
+        file_put_contents($dir.'/dist/ssr/ssr.mjs', 'export const renderApp = async (h) => ({html: "<p>" + h.path + " " + h.account + " " + h.apiBase + "</p>", head: "<link />"});');
         $ssr = new ArtifactSsr(\dirname(__DIR__, 2).'/tools/render-artifact', $dir.'/cache', $dir.'/dist');
 
-        $input = ['records' => [['id' => 'r1']], 'cards' => [], 'apiBase' => 'https://api.example.test'];
-        self::assertSame(['html' => '<p>1 https://api.example.test</p>', 'head' => '<link />'], $ssr->renderHome($input));
+        $input = ['path' => '/admin', 'account' => 'moi@exemple.fr', 'records' => [], 'cards' => [], 'apiBase' => 'https://api.example.test'];
+        self::assertSame(['html' => '<p>/admin moi@exemple.fr https://api.example.test</p>', 'head' => '<link />'], $ssr->renderApp($input));
         // Gardé en cache (un fichier) : relu sans relancer Node.
         self::assertCount(1, glob($dir.'/cache/*.json') ?: []);
-        self::assertSame('<p>1 https://api.example.test</p>', $ssr->renderHome($input)['html'] ?? null);
+        self::assertSame('<p>/admin moi@exemple.fr https://api.example.test</p>', $ssr->renderApp($input)['html'] ?? null);
 
         array_map('unlink', [...(glob($dir.'/cache/*.json') ?: []), $dir.'/dist/ssr/ssr.mjs']);
         rmdir($dir.'/cache');

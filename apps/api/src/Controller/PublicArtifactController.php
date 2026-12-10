@@ -30,6 +30,11 @@ final class PublicArtifactController extends AbstractController
     /** Sélection de l'accueil : collection lisible sans compte de cet artefact public (réglée dans /admin/vitrine). */
     private const SHOWCASE_SLUG = 'accueil-vitrine';
     private const SHOWCASE_COLLECTION = 'vitrine';
+    /** Pages de l'app rendues par le serveur (même liste que `renderApp` du viewer). */
+    private const APP_PATH = '#^/(?:|admin(?:/[A-Za-z0-9._~/-]*)?|cloud(?:/[A-Za-z0-9._~/-]*)?|demarrer/?)$#';
+    /** Cookie indicateur de connexion posé par le viewer : adresse du compte ou `1`, jamais de jeton. */
+    private const ACCOUNT_COOKIE = 'artifacts_account';
+    private const ACCOUNT_HINT = '/^[^\s<>"\'\\\\\x00-\x1f]{1,254}$/';
 
     public function __construct(
         private readonly ArtifactService $artifacts,
@@ -448,40 +453,54 @@ final class PublicArtifactController extends AbstractController
     }
 
     /**
-     * Accueil du site Artefacts (`/`, via Caddy) : index.html du viewer avec l'accueil rendu par le serveur (sélection
-     * publiée de la vitrine, collection `vitrine` de l'artefact public `accueil-vitrine`). Sans rendu : la coquille
-     * statique, comme avant.
+     * Pages de l'app Artefacts (`/`, `/demarrer`, `/admin…`, `/cloud…`, via Caddy, chemin en `?path=`) : index.html
+     * du viewer avec la page rendue par le serveur. L'accueil reçoit la sélection publiée de la vitrine (collection
+     * `vitrine` de l'artefact public `accueil-vitrine`) ; le compte vient du cookie indicateur `artifacts_account`
+     * (adresse, sans jeton) : pages en mode connecté. Sans rendu : la coquille statique, comme avant.
      */
-    #[Route('/_home', name: 'api_public_artifacts_home', methods: ['GET'])]
-    public function home(Request $request): Response
+    #[Route('/_app', name: 'api_public_artifacts_app', methods: ['GET'])]
+    public function app(Request $request): Response
     {
+        $path = $request->query->getString('path', '/');
+        if (!preg_match(self::APP_PATH, $path)) {
+            throw new NotFoundHttpException('Page inconnue.');
+        }
         $index = $this->viewerDist !== null && $this->viewerDist !== '' ? @file_get_contents($this->viewerDist.'/index.html') : false;
         if (!\is_string($index) || $index === '') {
             throw new NotFoundHttpException('Viewer indisponible.');
         }
         $this->consumeRate($request);
-        try {
-            $records = $this->artifactData->readPublic(self::SHOWCASE_SLUG, self::SHOWCASE_COLLECTION);
-        } catch (HttpExceptionInterface) {
-            $records = [];
-        }
+        $records = [];
         $slugs = [];
-        foreach ($records as $r) {
-            foreach (\is_array($r['data']['items'] ?? null) ? $r['data']['items'] : [] as $item) {
-                if (\is_array($item) && \is_string($item['slug'] ?? null)) {
-                    $slugs[] = $item['slug'];
+        if ($path === '/') {
+            try {
+                $records = $this->artifactData->readPublic(self::SHOWCASE_SLUG, self::SHOWCASE_COLLECTION);
+            } catch (HttpExceptionInterface) {
+                $records = [];
+            }
+            foreach ($records as $r) {
+                foreach (\is_array($r['data']['items'] ?? null) ? $r['data']['items'] : [] as $item) {
+                    if (\is_array($item) && \is_string($item['slug'] ?? null)) {
+                        $slugs[] = $item['slug'];
+                    }
                 }
             }
         }
-        $home = $this->ssr?->renderHome([
+        $hint = $request->cookies->get(self::ACCOUNT_COOKIE);
+        $account = \is_string($hint) && $hint !== '' ? (preg_match(self::ACCOUNT_HINT, $hint) ? $hint : '1') : null;
+        $page = $this->ssr?->renderApp([
+            'path' => $path,
+            'account' => $account,
             'records' => $records,
-            'cards' => $this->artifacts->publicCards($slugs),
+            'cards' => $slugs !== [] ? $this->artifacts->publicCards($slugs) : [],
             'apiBase' => $request->getSchemeAndHttpHost(),
         ]);
-        $html = $home !== null ? ArtifactPageShell::renderHome($index, $home['html'], $home['head']) : $index;
+        $html = $page !== null ? ArtifactPageShell::renderApp($index, $page['html'], $page['head'], $path === '/') : $index;
         $response = new Response($html);
         $response->headers->set('Content-Type', 'text/html; charset=utf-8');
-        $response->headers->set('Cache-Control', 'no-cache');
+        // Page propre au compte du cookie : jamais en cache partagé.
+        $response->headers->set('Cache-Control', $account !== null ? 'private, no-cache' : 'no-cache');
+        $response->setVary(['Cookie']);
         $response->setEtag(sha1($html));
         $response->isNotModified($request);
 

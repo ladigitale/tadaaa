@@ -7,8 +7,8 @@ namespace App\Service;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Rendu serveur de la vue par défaut d'un artefact pour sa page (`PublicArtifactController::shell`), et de l'accueil
- * du site (`PublicArtifactController::home`) : HTML
+ * Rendu serveur de la vue par défaut d'un artefact pour sa page (`PublicArtifactController::shell`), et des pages
+ * de l'app (`PublicArtifactController::app`) : HTML
  * Declarative Shadow DOM des composants Concorde, produit par le module du viewer (`ssr/ssr.mjs` de
  * RENDER_VIEWER_DIST) via tools/render-artifact/ssr-artifact.mjs, affiché jusqu'à ce que le viewer ait rendu
  * la vue. Un rendu par entrée (et par build du viewer), gardé dans var/ssr ; un échec, un document refusé
@@ -42,15 +42,16 @@ final class ArtifactSsr
     }
 
     /**
-     * Accueil du site Artefacts (`renderHome` du module) : `{html, head}` avec la sélection de la vitrine, ou null.
+     * Page de l'app Artefacts (`renderApp` du module : `/`, `/demarrer`, `/admin…`, `/cloud…`) : `{html, head}`,
+     * ou null (page non rendue, échec). `account` : adresse du cookie indicateur, `null` si pas connecté.
      *
-     * @param array{records: array<mixed>, cards: array<mixed>, apiBase: string} $input
+     * @param array{path: string, account: ?string, records: array<mixed>, cards: array<mixed>, apiBase: string} $input
      *
      * @return ?array{html: string, head: string}
      */
-    public function renderHome(array $input): ?array
+    public function renderApp(array $input): ?array
     {
-        $out = $this->cached('_home', ['home' => $input]);
+        $out = $this->cached('_app', ['app' => $input]);
         if (!\is_string($out['html'] ?? null)) {
             return null;
         }
