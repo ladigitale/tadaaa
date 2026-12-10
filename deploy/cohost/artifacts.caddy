@@ -21,21 +21,22 @@
 		}
 	}
 
-	# Accueil : index.html du viewer avec l'accueil rendu par le serveur (sélection de la vitrine), écrit par l'API.
-	# API en échec, saturée ou injoignable : coquille statique du site, comme avant. Les agents qui demandent le
-	# markdown gardent index.md (même condition que @md_twin d'agent_ready, plus bas).
-	@home {
-		path /
+	# Pages de l'app (accueil, démarrer, admin, compte) : index.html du viewer avec la page rendue par le serveur,
+	# écrite par l'API (vitrine de l'accueil ; mode connecté d'après le cookie indicateur artifacts_account, sans
+	# jeton). API en échec, saturée ou injoignable : coquille statique du site, comme avant. Les agents qui
+	# demandent le markdown gardent les jumeaux .md (même condition que @md_twin d'agent_ready, plus bas).
+	@app {
+		path_regexp ^/(?:|admin(?:/.*)?|cloud(?:/.*)?|demarrer/?)$
 		not expression `{header.Accept}.contains("text/markdown") || {query.mode} == "agent" || {header.User-Agent}.matches("(?i)(chatgpt|claude|perplexity)-user")`
 	}
-	handle @home {
-		rewrite * /api/public/artifacts/_home
+	handle @app {
+		rewrite * /api/public/artifacts/_app?path={path}
 		reverse_proxy tadaaa-php:80 {
 			header_up Host {$API_SERVER_NAME:api.example.com}
 			header_up X-Forwarded-Proto https
 			header_up X-Forwarded-Host {$API_SERVER_NAME:api.example.com}
-			@home_failed status 404 429 5xx
-			handle_response @home_failed {
+			@app_failed status 404 429 5xx
+			handle_response @app_failed {
 				rewrite * /index.html
 				file_server
 			}
@@ -77,11 +78,11 @@
 		}
 	}
 
-	# API injoignable pendant un déploiement : accueil et page d'artefact servis par la coquille statique.
+	# API injoignable pendant un déploiement : pages de l'app et d'artefact servies par la coquille statique.
 	# Codes testés dans l'expression (et non en argument de handle_errors, réservé à Caddy >= 2.8).
 	handle_errors {
 		# Chemin d'origine : celui de la requête est déjà réécrit vers l'API.
-		@page_down expression `{err.status_code} in [502, 503, 504] && {http.request.orig_uri.path}.matches("^/(?:[a-z0-9][a-z0-9-]{2,63}/?)?$")`
+		@page_down expression `{err.status_code} in [502, 503, 504] && {http.request.orig_uri.path}.matches("^/(?:|admin(?:/.*)?|cloud(?:/.*)?|demarrer/?|[a-z0-9][a-z0-9-]{2,63}/?)$")`
 		handle @page_down {
 			rewrite * /index.html
 			file_server

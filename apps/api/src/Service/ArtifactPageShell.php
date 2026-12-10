@@ -126,18 +126,18 @@ final class ArtifactPageShell
     }
 
     /**
-     * Accueil du site rendu par le serveur (`ArtifactSsr::renderHome`) : par-dessus la page jusqu'à ce que l'accueil
-     * du viewer ait sa vitrine (main.ts du viewer, `data-ssr="home"`) ; le contenu sans JS du site reste dans la
-     * page pour les lecteurs et les agents, masqué à l'écran ; `head` (polices de l'accueil) va dans <head>.
+     * Page de l'app rendue par le serveur (`ArtifactSsr::renderApp`) : par-dessus la page jusqu'à ce que celle du
+     * viewer soit prête (main.ts du viewer : `data-ssr="home"` pour l'accueil, `"app"` sinon) ; le contenu sans JS
+     * du site reste dans la page pour les lecteurs et les agents, masqué à l'écran ; `head` (polices) va dans <head>.
      */
-    public static function renderHome(string $indexHtml, string $ssrHtml, string $head = ''): string
+    public static function renderApp(string $indexHtml, string $ssrHtml, string $head = '', bool $home = true): string
     {
         if (!preg_match('#<main id="static-intro"[^>]*>(.*?)</main>#s', $indexHtml, $m)) {
             return $indexHtml;
         }
         $hidden = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
         $cover = 'position:fixed;inset:0;overflow:auto;z-index:2147483000;background:var(--sc-base,Canvas)';
-        $intro = '<main id="static-intro" data-ssr="home" style="'.$cover.'"><div style="'.$hidden.'">'.$m[1].'</div>'.$ssrHtml.'</main>';
+        $intro = '<main id="static-intro" data-ssr="'.($home ? 'home' : 'app').'" style="'.$cover.'"><div style="'.$hidden.'">'.$m[1].'</div>'.$ssrHtml.'</main>';
         $html = preg_replace_callback('#<main id="static-intro".*?</main>#s', static fn (): string => $intro, $indexHtml, 1) ?? $indexHtml;
         if ($head !== '' && preg_match('#^<link id="art-fonts" rel="stylesheet" href="https://fonts\.googleapis\.com/[^"<>]*" />$#', $head)) {
             $html = preg_replace_callback('#\s*</head>#', static fn (): string => "\n    ".$head."\n  </head>", $html, 1) ?? $html;
