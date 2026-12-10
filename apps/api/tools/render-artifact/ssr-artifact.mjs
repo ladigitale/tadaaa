@@ -4,8 +4,8 @@
  * par le viewer (ladigitale/artifacts, `dist/ssr/ssr.mjs`, src/ssr/entry.ts) : HTML Declarative Shadow DOM.
  *
  * Entrée (stdin) : {document} (page d'artefact), {app: {path, account, records, cards, apiBase}} (page de l'app :
- * accueil, démarrer, admin, compte) ou {loader: true} (attente du viewer). Sortie JSON : {html, view} | {html, head}
- * (app) | {html} (attente) | {skipped} | {error}.
+ * accueil, démarrer, admin, compte) ou {loader: true} (attente du viewer). Sortie JSON : {html, view, head?} | {html, head}
+ * (app) | {html} (attente) | {skipped, head?} | {error} ; `head` d'un document : ses polices (ArtifactPageShell::fontTags).
  */
 import fs from "node:fs";
 import path from "node:path";

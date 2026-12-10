@@ -79,4 +79,25 @@ final class ArtifactSsrTest extends TestCase
         rmdir($dir.'/dist');
         rmdir($dir);
     }
+
+    public function testFontHeadComesWithOrWithoutRender(): void
+    {
+        $dir = sys_get_temp_dir().'/ssr-test-'.bin2hex(random_bytes(4));
+        mkdir($dir.'/dist/ssr', 0700, true);
+        // Vue non rendue (scène) : les polices restent données, d'une seule exécution de Node gardée en cache.
+        file_put_contents($dir.'/dist/ssr/ssr.mjs', 'export const renderArtifact = async (d) => d.views.length ? {html: "<p>vue</p>", view: "v", head: "<link a />"} : {skipped: "stage", head: "<link b />"};');
+        $ssr = new ArtifactSsr(\dirname(__DIR__, 2).'/tools/render-artifact', $dir.'/cache', $dir.'/dist');
+
+        self::assertNull($ssr->render('scene', ['views' => []]));
+        self::assertSame('<link b />', $ssr->fontHead('scene', ['views' => []]));
+        self::assertSame('<p>vue</p>', $ssr->render('page', ['views' => [1]]));
+        self::assertSame('<link a />', $ssr->fontHead('page', ['views' => [1]]));
+        self::assertCount(2, glob($dir.'/cache/*.json') ?: []);
+
+        array_map('unlink', [...(glob($dir.'/cache/*.json') ?: []), $dir.'/dist/ssr/ssr.mjs']);
+        rmdir($dir.'/cache');
+        rmdir($dir.'/dist/ssr');
+        rmdir($dir.'/dist');
+        rmdir($dir);
+    }
 }

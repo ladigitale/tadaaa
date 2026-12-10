@@ -42,6 +42,17 @@ final class ArtifactSsr
     }
 
     /**
+     * Balises <head> des polices de `document` (`fontHead` du module : feuilles Google Fonts, préchargement des
+     * `fontFiles`), données même quand la vue n'est pas rendue ; même entrée en cache que `render`. Vide si rien.
+     */
+    public function fontHead(string $slug, mixed $document): string
+    {
+        $out = $this->cached($slug, ['document' => $document]);
+
+        return \is_string($out['head'] ?? null) ? $out['head'] : '';
+    }
+
+    /**
      * Attente du viewer rendue par le module (`renderLoader` : `<artifact-loader>` inerte), une fois par build :
      * première image des pages d'artefact que le serveur ne rend pas. Null si le module ne la connaît pas.
      */
@@ -129,7 +140,7 @@ final class ArtifactSsr
         return \is_array($out) ? $out : null;
     }
 
-    /** @return ?array{html: string, head?: string} */
+    /** @return ?array{html?: string, head?: string} */
     private function run(string $payload): ?array
     {
         $run = SubprocessRunner::run(
@@ -145,10 +156,11 @@ final class ArtifactSsr
         }
         $out = json_decode($run['stdout'], true);
         $html = \is_array($out) && \is_string($out['html'] ?? null) ? $out['html'] : null;
+        $head = \is_array($out) && \is_string($out['head'] ?? null) && \strlen($out['head']) <= 65536 ? $out['head'] : null;
         if ($html === null || $html === '' || \strlen($html) > self::MAX_HTML_BYTES) {
-            return null;
+            // Vue non rendue (scène, trop lourde…) : les polices du document servent encore au viewer.
+            return $head !== null && $head !== '' ? ['head' => $head] : null;
         }
-        $head = \is_string($out['head'] ?? null) ? $out['head'] : null;
 
         return $head !== null ? ['html' => $html, 'head' => $head] : ['html' => $html];
     }

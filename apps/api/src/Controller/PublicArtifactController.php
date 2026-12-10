@@ -443,6 +443,8 @@ final class PublicArtifactController extends AbstractController
                 // Vue par défaut rendue sur le serveur (première image avant le viewer), en cache par document.
                 'ssr' => $ssr = $this->ssr?->render($slug, $document),
                 'loader' => $ssr === null ? $this->ssr?->loader() : null,
+                // Polices du document dans <head> (même entrée en cache que le rendu) : pas de saut de typographie.
+                'fonts' => $this->ssr?->fontHead($slug, $document),
                 'data' => $this->inlineData($slug, $k, $body),
             ]);
         } elseif (($loader = $this->ssr?->loader()) !== null) {

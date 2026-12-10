@@ -199,4 +199,26 @@ final class ArtifactPageShellTest extends TestCase
         self::assertSame(['bg' => '#222', 'ink' => '#0f0'], ArtifactPageShell::pageColors($doc('background:#222;color:#0f0')));
         self::assertNull(ArtifactPageShell::pageColors($doc('color:#000')));
     }
+
+    public function testDocumentFontsGoInHeadAndNothingElse(): void
+    {
+        $fonts = implode("\n", [
+            '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+            '<link id="artifact-doc-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;1,400&amp;display=swap" />',
+            '<link rel="preload" as="font" type="font/woff2" href="https://api.example.test/a.woff2" crossorigin />',
+            '<script>alert(1)</script>',
+            '<link id="artifact-doc-fonts" rel="stylesheet" href="https://evil.example/x.css" />',
+            '<link rel="preload" as="font" type="font/woff2" href="javascript:x" crossorigin />',
+        ]);
+        $html = ArtifactPageShell::render(self::INDEX, self::page(['fonts' => $fonts]));
+        $head = explode('</head>', $html)[0];
+
+        self::assertStringContainsString('id="artifact-doc-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader', $head);
+        self::assertStringContainsString('href="https://api.example.test/a.woff2" crossorigin', $head);
+        self::assertStringContainsString('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />', $head);
+        self::assertStringNotContainsString('alert(1)', $html);
+        self::assertStringNotContainsString('evil.example', $html);
+        self::assertStringNotContainsString('javascript:', $html);
+        self::assertSame([], ArtifactPageShell::fontTags(null));
+    }
 }
