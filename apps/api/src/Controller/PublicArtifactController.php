@@ -445,6 +445,9 @@ final class PublicArtifactController extends AbstractController
                 'loader' => $ssr === null ? $this->ssr?->loader() : null,
                 'data' => $this->inlineData($slug, $k, $body),
             ]);
+        } elseif (($loader = $this->ssr?->loader()) !== null) {
+            // Illisible sans le compte (privé, lien sans clé) : l'attente du viewer plutôt que le texte du site.
+            $html = ArtifactPageShell::renderPending($index, $loader);
         }
         $response = new Response($html);
         $response->headers->set('Content-Type', 'text/html; charset=utf-8');

@@ -153,6 +153,18 @@ final class ArtifactPageShellTest extends TestCase
         self::assertSame('</script><script>alert(1)</script>', $inline['document']['t'] ?? null);
     }
 
+    public function testPendingPageShowsLoaderInsteadOfSiteText(): void
+    {
+        $loader = '<ssr-artifact-loader><template shadowrootmode="open"><div class="stage"></div></template></ssr-artifact-loader>';
+        $html = ArtifactPageShell::renderPending(self::INDEX, $loader);
+
+        self::assertStringContainsString('<main id="static-intro" data-ssr style="position:fixed;', $html);
+        self::assertStringContainsString($loader, $html);
+        // Texte du site gardé pour les lecteurs, masqué à l'écran.
+        self::assertMatchesRegularExpression('#<div style="position:absolute;[^"]*"><h1>Artefacts</h1></div>#', $html);
+        self::assertSame(self::INDEX, ArtifactPageShell::renderPending(self::INDEX, ''));
+    }
+
     public function testNotIndexableAndUnsafeColor(): void
     {
         $html = ArtifactPageShell::render(self::INDEX, self::page([

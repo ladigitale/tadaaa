@@ -143,6 +143,25 @@ final class ArtifactPageShell
     }
 
     /**
+     * Page d'artefact que le serveur ne peut pas lire (privé, par lien sans sa clé, inconnu) : le viewer la lira avec
+     * le compte du visiteur. L'attente du viewer (`$loader`) couvre la page dès la première image, jusqu'à ce que la
+     * vue ou l'erreur soit affichée (`data-ssr` : `artifact-rendered`), au lieu du texte du site qui clignoterait ;
+     * ce texte reste dans la page, masqué, pour les lecteurs et les agents.
+     */
+    public static function renderPending(string $indexHtml, string $loader): string
+    {
+        if ($loader === '' || !preg_match('#<main id="static-intro"[^>]*>(.*?)</main>#s', $indexHtml, $m)) {
+            return $indexHtml;
+        }
+        $hidden = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+        $cover = 'position:fixed;inset:0;overflow:auto;z-index:2147483000;background:var(--sc-base,Canvas)';
+        $intro = '<main id="static-intro" data-ssr style="'.$cover.'"><div style="'.$hidden.'">'.$m[1].'</div>'
+            .'<div style="display:grid;place-items:center;min-height:100svh">'.$loader.'</div></main>';
+
+        return preg_replace_callback('#<main id="static-intro".*?</main>#s', static fn (): string => $intro, $indexHtml, 1) ?? $indexHtml;
+    }
+
+    /**
      * Page de l'app rendue par le serveur (`ArtifactSsr::renderApp`) : par-dessus la page jusqu'à ce que celle du
      * viewer soit prête (main.ts du viewer : `data-ssr="home"` pour l'accueil, `"app"` sinon) ; le contenu sans JS
      * du site reste dans la page pour les lecteurs et les agents, masqué à l'écran ; `head` (polices) va dans <head>.
