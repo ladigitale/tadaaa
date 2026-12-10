@@ -256,6 +256,18 @@ final class ArtifactPageShell
         return preg_match(self::COLOR, $iconBg) === 1 ? ['bg' => $iconBg, 'ink' => null] : null;
     }
 
+    /**
+     * `page.background` du document s'il est une couleur unie (sans le module du viewer : seul fond sûr de la page).
+     *
+     * @return ?array{bg: string, ink: null}
+     */
+    public static function pageBackground(mixed $document): ?array
+    {
+        $bg = \is_array($document) && \is_array($document['page'] ?? null) && \is_string($document['page']['background'] ?? null) ? trim($document['page']['background']) : '';
+
+        return preg_match(self::COLOR, $bg) === 1 && !str_starts_with($bg, 'var(') ? ['bg' => $bg, 'ink' => null] : null;
+    }
+
     private static function styleColor(string $style, string $prop): ?string
     {
         $re = $prop === 'color' ? '/(?:^|;)\s*color\s*:\s*([^;]+)/i' : '/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i';

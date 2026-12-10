@@ -436,7 +436,9 @@ final class PublicArtifactController extends AbstractController
                     ?? $request->getSchemeAndHttpHost().'/api/public/artifacts/'.rawurlencode($slug).'/icon.svg'.($k ? '?k='.rawurlencode($k) : ''),
                 // Seuls les artefacts publics s'indexent ; « par lien » reste partageable sans apparaître.
                 'indexable' => ($body['visibility'] ?? '') === 'public' && $k === null,
-                'colors' => ArtifactPageShell::documentColors($document),
+                // Fond de la page servie : la palette du cadre du viewer (fond de page ou du conteneur de page), jamais
+                // une carte intérieure ni le fond de l'icône, qui peindraient en sombre une page au thème clair.
+                'colors' => $this->ssr?->palette($slug, $document) ?? ArtifactPageShell::pageBackground($document),
                 'updatedAt' => \is_string($body['updatedAt'] ?? null) ? $body['updatedAt'] : null,
                 'siteUrl' => $this->siteUrl($slug),
                 'type' => \in_array('Jeu', $tags, true) ? 'VideoGame' : 'CreativeWork',

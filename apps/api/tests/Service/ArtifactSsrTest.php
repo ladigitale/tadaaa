@@ -80,6 +80,25 @@ final class ArtifactSsrTest extends TestCase
         rmdir($dir);
     }
 
+    public function testPaletteComesWithOrWithoutRender(): void
+    {
+        $dir = sys_get_temp_dir().'/ssr-test-'.bin2hex(random_bytes(4));
+        mkdir($dir.'/dist/ssr', 0700, true);
+        file_put_contents($dir.'/dist/ssr/ssr.mjs', 'export const renderArtifact = async (d) => d.views.length ? {html: "<p>vue</p>", view: "v", head: "", palette: {bg: "#121416", ink: "#e8e8e3"}} : {skipped: "stage", palette: d.dark ? {bg: "#000"} : null};');
+        $ssr = new ArtifactSsr(\dirname(__DIR__, 2).'/tools/render-artifact', $dir.'/cache', $dir.'/dist');
+
+        self::assertSame(['bg' => '#121416', 'ink' => '#e8e8e3'], $ssr->palette('page', ['views' => [1]]));
+        self::assertSame('<p>vue</p>', $ssr->render('page', ['views' => [1]]));
+        self::assertNull($ssr->palette('scene', ['views' => []]));
+        self::assertNull($ssr->palette('incomplete', ['views' => [], 'dark' => true]));
+
+        array_map('unlink', [...(glob($dir.'/cache/*.json') ?: []), $dir.'/dist/ssr/ssr.mjs']);
+        rmdir($dir.'/cache');
+        rmdir($dir.'/dist/ssr');
+        rmdir($dir.'/dist');
+        rmdir($dir);
+    }
+
     public function testFontHeadComesWithOrWithoutRender(): void
     {
         $dir = sys_get_temp_dir().'/ssr-test-'.bin2hex(random_bytes(4));
