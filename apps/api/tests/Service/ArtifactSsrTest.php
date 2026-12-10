@@ -59,4 +59,24 @@ final class ArtifactSsrTest extends TestCase
         rmdir($dir.'/dist');
         rmdir($dir);
     }
+
+    public function testLoaderComesFromTheModule(): void
+    {
+        $dir = sys_get_temp_dir().'/ssr-test-'.bin2hex(random_bytes(4));
+        mkdir($dir.'/dist/ssr', 0700, true);
+        file_put_contents($dir.'/dist/ssr/ssr.mjs', 'export const renderLoader = async () => ({html: "<ssr-artifact-loader></ssr-artifact-loader>"});');
+        $ssr = new ArtifactSsr(\dirname(__DIR__, 2).'/tools/render-artifact', $dir.'/cache', $dir.'/dist');
+
+        self::assertSame('<ssr-artifact-loader></ssr-artifact-loader>', $ssr->loader());
+        // Module d'avant renderLoader : pas d'attente rendue.
+        file_put_contents($dir.'/dist/ssr/ssr.mjs', 'export const renderArtifact = async () => ({skipped: "x"});');
+        touch($dir.'/dist/ssr/ssr.mjs', time() + 5);
+        self::assertNull($ssr->loader());
+
+        array_map('unlink', [...(glob($dir.'/cache/*.json') ?: []), $dir.'/dist/ssr/ssr.mjs']);
+        rmdir($dir.'/cache');
+        rmdir($dir.'/dist/ssr');
+        rmdir($dir.'/dist');
+        rmdir($dir);
+    }
 }

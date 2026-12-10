@@ -34,6 +34,8 @@ final class ArtifactPageShell
      *   siteUrl: string,
      *   type?: string,
      *   ssr?: ?string,
+     *   loader?: ?string,
+     *   data?: ?array{slug: string, k: ?string, json: string},
      * } $page
      */
     public static function render(string $indexHtml, array $page): string
@@ -108,6 +110,12 @@ final class ArtifactPageShell
             .'<p><a href="'.$esc($page['siteUrl']).'/" style="color:inherit">Artefacts</a></p>'
             .'</main>';
         $ssr = $page['ssr'] ?? null;
+        $loader = $page['loader'] ?? null;
+        if ((!\is_string($ssr) || $ssr === '') && \is_string($loader) && $loader !== '') {
+            // Vue non rendue par le serveur (scène, page dessinée, trop lourde) : l'attente du viewer dès la
+            // première image, au centre de l'écran, aux couleurs de la page, jusqu'à ce que la vue soit là.
+            $ssr = '<div style="display:grid;place-items:center;min-height:100svh">'.$loader.'</div>';
+        }
         if (\is_string($ssr) && $ssr !== '') {
             // Rendu serveur de la vue par défaut (ArtifactSsr) : par-dessus la page jusqu'à ce que le viewer ait
             // rendu la vue (main.ts du viewer, `data-ssr`) ; titre et description gardés pour les lecteurs.
@@ -119,6 +127,15 @@ final class ArtifactPageShell
                 .($description !== '' ? '<p style="'.$hidden.'">'.$esc($description).'</p>' : '')
                 .$ssr
                 .'</main>';
+        }
+
+        $data = $page['data'] ?? null;
+        if (\is_array($data) && $data['json'] !== '') {
+            // Lecture publique du document jointe à la page (viewer : `fetchPublicArtifact`) : pas d'aller-retour
+            // vers l'API après le JavaScript. JSON encodé avec `<`, `>`, `&` et guillemets en \uXXXX (JsonResponse) :
+            // rien ne peut fermer la balise.
+            $intro .= "\n    ".'<script type="application/json" id="artifact-data" data-slug="'.$esc($data['slug']).'"'
+                .($data['k'] !== null ? ' data-k="'.$esc($data['k']).'"' : '').'>'.str_replace('<', '\\u003C', $data['json']).'</script>';
         }
 
         // Callback : `$1` ou `\\1` d'un titre ou d'une expression JSONata du rendu ne sont pas des références.

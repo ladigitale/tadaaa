@@ -3,8 +3,9 @@
  * Rendu serveur de la vue par défaut d'un artefact (page d'artefact, ArtifactSsr) avec le module construit
  * par le viewer (ladigitale/artifacts, `dist/ssr/ssr.mjs`, src/ssr/entry.ts) : HTML Declarative Shadow DOM.
  *
- * Entrée (stdin) : {document} (page d'artefact) ou {app: {path, account, records, cards, apiBase}} (page de l'app :
- * accueil, démarrer, admin, compte). Sortie JSON : {html, view} | {html, head} (app) | {skipped} | {error}.
+ * Entrée (stdin) : {document} (page d'artefact), {app: {path, account, records, cards, apiBase}} (page de l'app :
+ * accueil, démarrer, admin, compte) ou {loader: true} (attente du viewer). Sortie JSON : {html, view} | {html, head}
+ * (app) | {html} (attente) | {skipped} | {error}.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +19,8 @@ try {
     write({error: "Viewer construit sans rendu serveur (ssr/ssr.mjs)."});
   } else {
     const ssr = await import(pathToFileURL(mod).href);
-    if (req.app) {
+    if (req.loader) write(typeof ssr.renderLoader === "function" ? await ssr.renderLoader() : {skipped: "loader"});
+    else if (req.app) {
       // Module d'avant renderApp : l'accueil seul (renderHome).
       if (typeof ssr.renderApp === "function") write(await ssr.renderApp(req.app));
       else write(req.app.path === "/" && typeof ssr.renderHome === "function" ? await ssr.renderHome(req.app) : {skipped: "route"});

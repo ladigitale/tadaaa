@@ -35,6 +35,8 @@ final class PublicArtifactController extends AbstractController
     /** Cookie indicateur de connexion posé par le viewer : adresse du compte ou `1`, jamais de jeton. */
     private const ACCOUNT_COOKIE = 'artifacts_account';
     private const ACCOUNT_HINT = '/^[^\s<>"\'\\\\\x00-\x1f]{1,254}$/';
+    /** Lecture jointe à la page d'artefact : au-delà, le viewer la demande à l'API. */
+    private const INLINE_MAX = 2_000_000;
 
     public function __construct(
         private readonly ArtifactService $artifacts,
@@ -439,7 +441,9 @@ final class PublicArtifactController extends AbstractController
                 'siteUrl' => $this->siteUrl($slug),
                 'type' => \in_array('Jeu', $tags, true) ? 'VideoGame' : 'CreativeWork',
                 // Vue par défaut rendue sur le serveur (première image avant le viewer), en cache par document.
-                'ssr' => $this->ssr?->render($slug, $document),
+                'ssr' => $ssr = $this->ssr?->render($slug, $document),
+                'loader' => $ssr === null ? $this->ssr?->loader() : null,
+                'data' => $this->inlineData($slug, $k, $body),
             ]);
         }
         $response = new Response($html);
@@ -450,6 +454,21 @@ final class PublicArtifactController extends AbstractController
         $response->isNotModified($request);
 
         return $response;
+    }
+
+    /**
+     * Lecture publique jointe à la page d'artefact (`<script id="artifact-data">`, lue une fois par le viewer) : même
+     * JSON que `get()` pour un visiteur sans compte. Rien au-delà de `INLINE_MAX` octets (le viewer la demande alors).
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return ?array{slug: string, k: ?string, json: string}
+     */
+    private function inlineData(string $slug, ?string $k, array $body): ?array
+    {
+        $json = (string) $this->json($body, 200, [], ['preserve_empty_objects' => true])->getContent();
+
+        return $json !== '' && \strlen($json) <= self::INLINE_MAX ? ['slug' => $slug, 'k' => $k, 'json' => $json] : null;
     }
 
     /**

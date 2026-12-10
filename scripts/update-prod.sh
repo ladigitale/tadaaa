@@ -522,6 +522,24 @@ else
   warn "API not reachable yet — check DNS / logs: ${COMPOSE[*]} logs -f edge php"
 fi
 
+# Rendus serveur (var/ssr, clé par build du viewer) refaits avant les visiteurs : accueil, pages de l'app sans compte,
+# puis chaque page du plan du site, une à une (sous la limite `artifacts_public` de 120 requêtes par minute et par IP).
+prewarm_artifacts() {
+  local base="${ARTIFACTS_PUBLIC_URL:-https://${ARTIFACTS_SERVER_NAME:-artifacts.tadaaa.space}}"
+  local urls=("$base/" "$base/demarrer" "$base/cloud") warmed=0 url
+  mapfile -t -O 3 urls < <(curl -fsS --max-time 15 "$base/sitemap-artefacts.xml" 2>/dev/null \
+    | grep -o '<loc>[^<]*</loc>' | sed -e 's#</\?loc>##g' | grep -F "$base/" | head -n 200)
+  for url in "${urls[@]}"; do
+    curl -fsS -o /dev/null --max-time 30 -H 'Accept: text/html' "$url" 2>/dev/null && warmed=$((warmed + 1))
+    sleep 0.6
+  done
+  ok "Rendus serveur préchauffés : ${warmed}/${#urls[@]} pages."
+}
+if [[ "$CHANGED" -eq 1 && -n "${ARTIFACTS_DIST:-}" ]]; then
+  info "Préchauffage des rendus serveur d'Artefacts…"
+  prewarm_artifacts || warn "Préchauffage interrompu (sans effet sur le déploiement)."
+fi
+
 info "Nettoyage Docker (volumes anonymes inutilisés, images orphelines, cache de build de plus de 72 h, cache plafonné à ${BUILD_CACHE_GB} Go)…"
 docker_cleanup
 ok "Disque : $(free_gb) Go et $(free_inodes_pct) % d'inodes libres."

@@ -108,7 +108,8 @@
 	@shell {
 		not path_regexp \.[^/]*$
 	}
-	header @shell Cache-Control "no-cache"
+	# `?` : seulement si la réponse n'en a pas déjà (pages rendues par l'API : `no-cache` ou `private, no-cache`).
+	header @shell ?Cache-Control "no-cache"
 	@html_page path *.html
 	header @html_page Cache-Control "no-cache"
 	@hashed_assets path /assets/*
