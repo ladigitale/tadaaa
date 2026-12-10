@@ -98,6 +98,21 @@ final class ArtifactPageShellTest extends TestCase
         self::assertStringNotContainsString('<img src="https://api.tadaaa.space/a.png"', $html);
     }
 
+    public function testServerRenderedHomeCoversPageUntilLanding(): void
+    {
+        $ssr = '<ssr-artifact-landing><template shadowrootmode="open"><h1>Décrivez</h1></template>$1</ssr-artifact-landing>';
+        $fonts = '<link id="art-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&amp;display=swap" />';
+        $html = ArtifactPageShell::renderHome(self::INDEX, $ssr, $fonts);
+
+        self::assertStringContainsString('<main id="static-intro" data-ssr="home" style="position:fixed;inset:0;', $html);
+        self::assertStringContainsString($ssr, $html);
+        // Contenu sans JS du site gardé, masqué à l'écran ; polices dans <head>.
+        self::assertMatchesRegularExpression('#<div style="position:absolute;[^"]*"><h1>Artefacts</h1></div>#', $html);
+        self::assertMatchesRegularExpression('#'.preg_quote($fonts, '#').'\s*</head>#', $html);
+        // Autre chose qu'un lien de polices Google : jamais placé dans <head>.
+        self::assertStringNotContainsString('evil', ArtifactPageShell::renderHome(self::INDEX, $ssr, '<script src="https://evil.example/x.js"></script>'));
+    }
+
     public function testNoServerRenderKeepsStaticIntro(): void
     {
         $html = ArtifactPageShell::render(self::INDEX, self::page(['ssr' => null]));

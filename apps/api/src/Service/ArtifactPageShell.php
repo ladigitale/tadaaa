@@ -126,6 +126,27 @@ final class ArtifactPageShell
     }
 
     /**
+     * Accueil du site rendu par le serveur (`ArtifactSsr::renderHome`) : par-dessus la page jusqu'à ce que l'accueil
+     * du viewer ait sa vitrine (main.ts du viewer, `data-ssr="home"`) ; le contenu sans JS du site reste dans la
+     * page pour les lecteurs et les agents, masqué à l'écran ; `head` (polices de l'accueil) va dans <head>.
+     */
+    public static function renderHome(string $indexHtml, string $ssrHtml, string $head = ''): string
+    {
+        if (!preg_match('#<main id="static-intro"[^>]*>(.*?)</main>#s', $indexHtml, $m)) {
+            return $indexHtml;
+        }
+        $hidden = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+        $cover = 'position:fixed;inset:0;overflow:auto;z-index:2147483000;background:var(--sc-base,Canvas)';
+        $intro = '<main id="static-intro" data-ssr="home" style="'.$cover.'"><div style="'.$hidden.'">'.$m[1].'</div>'.$ssrHtml.'</main>';
+        $html = preg_replace_callback('#<main id="static-intro".*?</main>#s', static fn (): string => $intro, $indexHtml, 1) ?? $indexHtml;
+        if ($head !== '' && preg_match('#^<link id="art-fonts" rel="stylesheet" href="https://fonts\.googleapis\.com/[^"<>]*" />$#', $head)) {
+            $html = preg_replace_callback('#\s*</head>#', static fn (): string => "\n    ".$head."\n  </head>", $html, 1) ?? $html;
+        }
+
+        return $html;
+    }
+
+    /**
      * Fond et encre de page déclarés par le document : `icon.background`, sinon le style (`background`, `color`)
      * de la racine de la vue par défaut, deux niveaux au plus (même règle que le viewer, `page-color.ts`).
      *

@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -26,6 +27,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/public/artifacts')]
 final class PublicArtifactController extends AbstractController
 {
+    /** Sélection de l'accueil : collection lisible sans compte de cet artefact public (réglée dans /admin/vitrine). */
+    private const SHOWCASE_SLUG = 'accueil-vitrine';
+    private const SHOWCASE_COLLECTION = 'vitrine';
+
     public function __construct(
         private readonly ArtifactService $artifacts,
         private readonly ArtifactDataService $artifactData,
@@ -435,6 +440,47 @@ final class PublicArtifactController extends AbstractController
         $response = new Response($html);
         $response->headers->set('Content-Type', 'text/html; charset=utf-8');
         // Coquille du viewer : toujours revalidée (les bundles changent à chaque déploiement), 304 sans corps.
+        $response->headers->set('Cache-Control', 'no-cache');
+        $response->setEtag(sha1($html));
+        $response->isNotModified($request);
+
+        return $response;
+    }
+
+    /**
+     * Accueil du site Artefacts (`/`, via Caddy) : index.html du viewer avec l'accueil rendu par le serveur (sélection
+     * publiée de la vitrine, collection `vitrine` de l'artefact public `accueil-vitrine`). Sans rendu : la coquille
+     * statique, comme avant.
+     */
+    #[Route('/_home', name: 'api_public_artifacts_home', methods: ['GET'])]
+    public function home(Request $request): Response
+    {
+        $index = $this->viewerDist !== null && $this->viewerDist !== '' ? @file_get_contents($this->viewerDist.'/index.html') : false;
+        if (!\is_string($index) || $index === '') {
+            throw new NotFoundHttpException('Viewer indisponible.');
+        }
+        $this->consumeRate($request);
+        try {
+            $records = $this->artifactData->readPublic(self::SHOWCASE_SLUG, self::SHOWCASE_COLLECTION);
+        } catch (HttpExceptionInterface) {
+            $records = [];
+        }
+        $slugs = [];
+        foreach ($records as $r) {
+            foreach (\is_array($r['data']['items'] ?? null) ? $r['data']['items'] : [] as $item) {
+                if (\is_array($item) && \is_string($item['slug'] ?? null)) {
+                    $slugs[] = $item['slug'];
+                }
+            }
+        }
+        $home = $this->ssr?->renderHome([
+            'records' => $records,
+            'cards' => $this->artifacts->publicCards($slugs),
+            'apiBase' => $request->getSchemeAndHttpHost(),
+        ]);
+        $html = $home !== null ? ArtifactPageShell::renderHome($index, $home['html'], $home['head']) : $index;
+        $response = new Response($html);
+        $response->headers->set('Content-Type', 'text/html; charset=utf-8');
         $response->headers->set('Cache-Control', 'no-cache');
         $response->setEtag(sha1($html));
         $response->isNotModified($request);
