@@ -42,6 +42,17 @@ final class ArtifactSsr
     }
 
     /**
+     * Attente du viewer rendue par le module (`renderLoader` : `<artifact-loader>` inerte), une fois par build :
+     * première image des pages d'artefact que le serveur ne rend pas. Null si le module ne la connaît pas.
+     */
+    public function loader(): ?string
+    {
+        $out = $this->cached('_loader', ['loader' => true]);
+
+        return \is_string($out['html'] ?? null) ? $out['html'] : null;
+    }
+
+    /**
      * Page de l'app Artefacts (`renderApp` du module : `/`, `/demarrer`, `/admin…`, `/cloud…`) : `{html, head}`,
      * ou null (page non rendue, échec). `account` : adresse du cookie indicateur, `null` si pas connecté.
      *

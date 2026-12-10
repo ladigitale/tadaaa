@@ -129,6 +129,30 @@ final class ArtifactPageShellTest extends TestCase
         self::assertStringContainsString('<h1>Le &lt;jeu&gt;</h1>', $html);
     }
 
+    public function testLoaderCoversPageWhenViewIsNotRendered(): void
+    {
+        $loader = '<ssr-artifact-loader><template shadowrootmode="open"><div class="stage"></div></template></ssr-artifact-loader>';
+        $html = ArtifactPageShell::render(self::INDEX, self::page(['ssr' => null, 'loader' => $loader]));
+
+        self::assertStringContainsString('<main id="static-intro" data-ssr style="position:fixed;', $html);
+        self::assertStringContainsString('<div style="display:grid;place-items:center;min-height:100svh">'.$loader.'</div>', $html);
+        // Vue rendue : elle passe avant l'attente.
+        $view = ArtifactPageShell::render(self::INDEX, self::page(['ssr' => '<b>Vue</b>', 'loader' => $loader]));
+        self::assertStringNotContainsString('ssr-artifact-loader', $view);
+    }
+
+    public function testInlineDocumentCannotCloseItsTag(): void
+    {
+        $json = '{"slug":"le-jeu","document":{"t":"</script><script>alert(1)</script>"}}';
+        $html = ArtifactPageShell::render(self::INDEX, self::page(['data' => ['slug' => 'le-jeu', 'k' => 'a"b', 'json' => $json]]));
+
+        self::assertStringContainsString('<script type="application/json" id="artifact-data" data-slug="le-jeu" data-k="a&quot;b">', $html);
+        self::assertStringNotContainsString('</script><script>alert', $html);
+        self::assertStringContainsString('\u003C/script>\u003Cscript>', $html);
+        $inline = preg_match('#id="artifact-data"[^>]*>(.*?)</script>#s', $html, $m) === 1 ? json_decode($m[1], true) : null;
+        self::assertSame('</script><script>alert(1)</script>', $inline['document']['t'] ?? null);
+    }
+
     public function testNotIndexableAndUnsafeColor(): void
     {
         $html = ArtifactPageShell::render(self::INDEX, self::page([
