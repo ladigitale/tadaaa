@@ -53,6 +53,19 @@ final class ArtifactSsr
     }
 
     /**
+     * Fond et encre de la page (`pagePalette` du module, la règle du cadre du viewer) : `page.background`, sinon le
+     * fond du conteneur de page ; null si le document n'en impose pas (la page suit le thème du lecteur).
+     *
+     * @return ?array{bg: string, ink: string}
+     */
+    public function palette(string $slug, mixed $document): ?array
+    {
+        $p = $this->cached($slug, ['document' => $document])['palette'] ?? null;
+
+        return \is_array($p) && \is_string($p['bg'] ?? null) && \is_string($p['ink'] ?? null) ? ['bg' => $p['bg'], 'ink' => $p['ink']] : null;
+    }
+
+    /**
      * Attente du viewer rendue par le module (`renderLoader` : `<artifact-loader>` inerte), une fois par build :
      * première image des pages d'artefact que le serveur ne rend pas. Null si le module ne la connaît pas.
      */
@@ -140,7 +153,7 @@ final class ArtifactSsr
         return \is_array($out) ? $out : null;
     }
 
-    /** @return ?array{html?: string, head?: string} */
+    /** @return ?array{html?: string, head?: string, palette?: array<mixed>} */
     private function run(string $payload): ?array
     {
         $run = SubprocessRunner::run(
@@ -157,12 +170,14 @@ final class ArtifactSsr
         $out = json_decode($run['stdout'], true);
         $html = \is_array($out) && \is_string($out['html'] ?? null) ? $out['html'] : null;
         $head = \is_array($out) && \is_string($out['head'] ?? null) && \strlen($out['head']) <= 65536 ? $out['head'] : null;
-        if ($html === null || $html === '' || \strlen($html) > self::MAX_HTML_BYTES) {
-            // Vue non rendue (scène, trop lourde…) : les polices du document servent encore au viewer.
-            return $head !== null && $head !== '' ? ['head' => $head] : null;
+        $palette = \is_array($out) && \is_array($out['palette'] ?? null) ? $out['palette'] : null;
+        // Vue non rendue (scène, trop lourde…) : polices et palette du document servent encore à la page.
+        $result = array_filter(['head' => $head ?: null, 'palette' => $palette], static fn (mixed $v): bool => $v !== null);
+        if ($html !== null && $html !== '' && \strlen($html) <= self::MAX_HTML_BYTES) {
+            $result = ['html' => $html] + $result;
         }
 
-        return $head !== null ? ['html' => $html, 'head' => $head] : ['html' => $html];
+        return $result !== [] ? $result : null;
     }
 
     /** Retire les rendus de plus de RETENTION_S (anciennes versions, anciens builds ; refaits à la demande). */

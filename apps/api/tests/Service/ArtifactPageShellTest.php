@@ -189,6 +189,10 @@ final class ArtifactPageShellTest extends TestCase
         self::assertSame(['bg' => '#123456', 'ink' => null], ArtifactPageShell::documentColors(['views' => [], 'icon' => ['background' => '#123456']]));
         self::assertNull(ArtifactPageShell::documentColors(['views' => [['root' => ['attributes' => ['style' => 'background:url(x.png)']]]]]));
         self::assertNull(ArtifactPageShell::documentColors(null));
+        // Sans le module : seul `page.background` peint la page, jamais une carte intérieure ni l'icône.
+        self::assertSame(['bg' => '#0b1a10', 'ink' => null], ArtifactPageShell::pageBackground(['page' => ['background' => '#0b1a10'], 'icon' => ['background' => '#333']]));
+        self::assertNull(ArtifactPageShell::pageBackground(['page' => ['background' => 'var(--sc-base-100)']]));
+        self::assertNull(ArtifactPageShell::pageBackground(['views' => [], 'icon' => ['background' => '#123456']]));
     }
 
     public function testPageColors(): void
