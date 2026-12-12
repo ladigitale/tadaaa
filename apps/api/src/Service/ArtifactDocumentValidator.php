@@ -1071,6 +1071,13 @@ final class ArtifactDocumentValidator
             }
         }
 
+        // Three.js du catalogue de scripts : global `THREE` qu'aucun composant ne lit (sonic-3d, sonic-procgen…
+        // embarquent leur Three.js) ; il ne fait que charger une deuxième copie dans la page.
+        $scripts = \is_array($document['scripts'] ?? null) ? array_values($document['scripts']) : [];
+        if (($i = array_search('three', $scripts, true)) !== false) {
+            $warnings[] = ['path' => '/scripts/'.$i, 'message' => '« three » ne sert à aucun composant (sonic-3d, sonic-procgen… ont déjà Three.js) et charge une deuxième copie de Three.js : le retirer de scripts.'];
+        }
+
         return [...$warnings, ...ArtifactUiRules::lint($document)];
     }
 
