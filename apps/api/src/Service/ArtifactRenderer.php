@@ -68,6 +68,9 @@ final class ArtifactRenderer
         if (($why = $this->available()) !== null) {
             return ['result' => ['ok' => false, 'errors' => [$why]], 'png' => null];
         }
+        // max_execution_time (30 s en production, temps réel sous FrankenPHP) couperait la requête avant
+        // le délai du rendu : sources d'API, navigateur, puis lecture des captures.
+        @set_time_limit(self::API_SOURCES_BUDGET_S + self::TIMEOUT_S + 30);
         $dir = sys_get_temp_dir().'/render-'.bin2hex(random_bytes(6));
         if (!@mkdir($dir, 0700, true)) {
             return ['result' => ['ok' => false, 'errors' => ['Dossier temporaire indisponible.']], 'png' => null];
