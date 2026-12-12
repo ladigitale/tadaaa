@@ -77,6 +77,8 @@ final class ArtifactRenderer
         }
         try {
             $request['outDir'] = $dir;
+            // Le script rend son rapport partiel avant que ce délai ne le coupe.
+            $request['deadlineMs'] = (self::TIMEOUT_S - 5) * 1000;
             // Bibliothèques du catalogue déclarées par le document ("scripts": ["maplibre"]…) : résolues ici,
             // comme pour le viewer public, et seules ces URL CDN exactes sont autorisées par l'outil de rendu.
             $doc = self::documentArray($request['document'] ?? null);

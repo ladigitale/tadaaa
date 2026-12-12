@@ -22,6 +22,7 @@
  *       {"shot": "apres-clic"}                // capture intermédiaire (nom)
  *     ],
  *     "settleMs": 800,                        // attente avant la capture finale
+ *     "deadlineMs": 40000,                    // échéance : rapport partiel (sans capture finale) si la page est encore occupée
  *     "fullPage": true,                       // capture finale de toute la page (défilement compris)
  *     "fps": true,                            // mesure sur 2 s : images/s, durée des images (p50/p95/max), tâches longues, mémoire JS → perf
  *     "outDir": "/tmp/render",                // dossier des PNG (défaut : ./render-out)
@@ -113,6 +114,17 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const IGNORED = /favicon|GL Driver Message|GPU stall|swiftshader|Service Worker registration blocked/i;
 const out = {ok: true, errors: [], warnings: [], failedRequests: [], blockedRequests: [], assertions: [], shaderErrors: [], screenshots: [], text: ""};
+// Échéance (`deadlineMs`, posée par l'API sous son propre délai) : un rapport partiel (erreurs, avertissements,
+// captures déjà prises) plutôt qu'un dépassement de délai sans rien, quand une scène lourde occupe la page.
+const deadlineMs = Number(req.deadlineMs) > 0 ? Number(req.deadlineMs) : 0;
+if (deadlineMs) {
+  setTimeout(() => {
+    out.warnings.push(`Rendu interrompu après ${Math.round(deadlineMs / 1000)} s : la page était encore occupée (scène lourde sous rendu logiciel)${out.screenshots.length ? "" : ", pas de capture"}.`);
+    out.ok = out.errors.length === 0 && out.assertions.length === 0;
+    console.log(JSON.stringify(out));
+    process.exit(out.ok ? 0 : 1);
+  }, deadlineMs).unref();
+}
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: [...(asRoot ? ["--no-sandbox"] : []), "--disable-dev-shm-usage", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
