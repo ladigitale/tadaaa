@@ -62,6 +62,10 @@
     {"name": "essaim", "rules": [], "addons": ["swarm"], "skills": ["jeu", "experience"],
      "description": "Essaims d'agents (sonic-swarm, 200 au plus : boids, chercher, fuir, chemin, champ de flux, captures vers un store, sprites pour sonic-2d). À lire avant des bancs de poissons, des foules, des ennemis qui poursuivent."},
     {"name": "markdown", "rules": [], "addons": ["markdown"], "skills": ["vitrine"],
-     "description": "Texte riche en Markdown (sonic-markdown : GFM sans innerHTML, code coloré, formules, prompts à variables, rendu en flux). À lire avant d'afficher un long texte, un article ou une réponse d'agent."}
+     "description": "Texte riche en Markdown (sonic-markdown : GFM sans innerHTML, code coloré, formules, prompts à variables, rendu en flux). À lire avant d'afficher un long texte, un article ou une réponse d'agent."},
+    {"name": "sql", "rules": ["sql"], "addons": ["sql"], "skills": ["dashboard", "outil"],
+     "description": "Requêtes SQL locales (sonic-sql, DuckDB-wasm) sur des lignes de DataProvider, un fichier CSV / JSON / Parquet ouvert par le visiteur ou une adresse https : filtres, jointures, regroupements, PIVOT, SUMMARIZE, résultats vers sonic-plot ou sonic-list. À lire avant d'explorer un fichier de données ou d'agréger beaucoup de lignes."},
+    {"name": "impression3d", "rules": ["impression3d"], "addons": ["solid"], "skills": ["outil"],
+     "description": "Objets 3D à imprimer (sonic-solid, manifold-3d) : boîtes, cylindres, extrusions de formes 2D ou d'un dessin SVG, révolutions, répétitions, opérations booléennes, objets paramétriques pilotés par des curseurs, aperçu dans sonic-3d, fichiers STL et 3MF, coupe SVG pour la découpe laser. À lire avant de concevoir une pièce, un support, une boîte ou un objet à fabriquer."}
   ]
 }
