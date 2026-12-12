@@ -852,11 +852,11 @@ final class ArtifactDocumentValidatorTest extends TestCase
         // Sans filtre : toutes les règles longues (a2ui, son, audio, media, physique, 3d, 2d, procgen, monde, monde2d, animation,
         // mobilier, appareil, salons, ia, collecte). Plafond large, pour repérer une dérive de taille (environ 101 400 octets
         // mi-novembre 2026, puis environ 16 000 de plus avec les prefabs, la pose, l'espace, les collisions et le mobilier ;
-        // environ 135 500 le 17 novembre 2026 avec les règles « monde » suivantes, 136 700 avec le post-traitement de procgen, 140 600 avec les prairies et la physique de procgen, 141 900 avec les tissus de procgen, 142 100 avec les finis texturés de procgen, 143 000 avec les particules de procgen, 143 700 avec les ambiances et le rendu soigné de procgen, 144 500 avec le monde infini de procgen, environ 146 200 avec les émetteurs de procgen, 146 400 avec les retouches de calques de procgen (moves, remove), environ 147 700 avec les parties et états de procgen, 148 400 avec la conduite de procgen ; plafond relevé à 150 000 ; 150 400 avec les liens entre runs, 151 400 avec le lien « regarder », le QR code et l’appairage ; plafond relevé à 156 000 ; environ 152 600 avec la géolocalisation et l’ancrage sur le réel ; environ 162 100 avec le contrôle avant gravure du laser ; plafond relevé à 166 000 ; environ 166 200 avec l’image de page ; plafond relevé à 170 000 ; environ 170 200 avec la voix, WebXR, l’export vidéo, NFC / HID / USB et les graphes ; plafond relevé à 176 000 ; environ 176 500 avec les statistiques d’usage et les messages des visiteurs ; plafond relevé à 178 000 ; environ 181 400 avec les requêtes SQL et les objets 3D à imprimer ; plafond relevé à 184 000).
+        // environ 135 500 le 17 novembre 2026 avec les règles « monde » suivantes, 136 700 avec le post-traitement de procgen, 140 600 avec les prairies et la physique de procgen, 141 900 avec les tissus de procgen, 142 100 avec les finis texturés de procgen, 143 000 avec les particules de procgen, 143 700 avec les ambiances et le rendu soigné de procgen, 144 500 avec le monde infini de procgen, environ 146 200 avec les émetteurs de procgen, 146 400 avec les retouches de calques de procgen (moves, remove), environ 147 700 avec les parties et états de procgen, 148 400 avec la conduite de procgen ; plafond relevé à 150 000 ; 150 400 avec les liens entre runs, 151 400 avec le lien « regarder », le QR code et l’appairage ; plafond relevé à 156 000 ; environ 152 600 avec la géolocalisation et l’ancrage sur le réel ; environ 162 100 avec le contrôle avant gravure du laser ; plafond relevé à 166 000 ; environ 166 200 avec l’image de page ; plafond relevé à 170 000 ; environ 170 200 avec la voix, WebXR, l’export vidéo, NFC / HID / USB et les graphes ; plafond relevé à 176 000 ; environ 176 500 avec les statistiques d’usage et les messages des visiteurs ; plafond relevé à 178 000 ; environ 181 400 avec les requêtes SQL et les objets 3D à imprimer ; plafond relevé à 184 000 ; environ 184 800 avec les partitions ; plafond relevé à 188 000).
         $payload = $this->validator->mcpCatalogPayload(true);
         $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
         self::assertNotFalse($encoded);
-        self::assertLessThan(184_000, strlen($encoded));
+        self::assertLessThan(188_000, strlen($encoded));
         self::assertArrayHasKey('commonProps', $payload['catalog']);
     }
 
@@ -925,8 +925,8 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertArrayHasKey('a2ui', $targeted['rules']);
         self::assertArrayHasKey('interdit', $targeted['rules']);
         self::assertFalse(isset($targeted['rules']['audio']) || isset($targeted['examples']) || isset($targeted['scripts']));
-        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique).
-        self::assertLessThan(20_200, \strlen((string) json_encode($targeted)));
+        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique) ; 20 400 avec sonic-score dans l’index des composants.
+        self::assertLessThan(20_400, \strlen((string) json_encode($targeted)));
         $full = $validator->mcpCatalogPayload(true);
         self::assertArrayHasKey('audio', $full['rules']);
         self::assertArrayHasKey('examples', $full);
