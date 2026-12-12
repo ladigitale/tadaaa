@@ -42,6 +42,11 @@ final class ArtifactAssets
         'webm' => 'video/webm',
         'mp4' => 'video/mp4',
         'glb' => 'model/gltf-binary',
+        // Gaussian splats (sonic-3d)
+        'spz' => 'application/octet-stream',
+        'ply' => 'application/octet-stream',
+        'splat' => 'application/octet-stream',
+        'sog' => 'application/octet-stream',
         'woff2' => 'font/woff2',
         'json' => 'application/json',
     ];
@@ -96,6 +101,11 @@ final class ArtifactAssets
             'flac' => str_starts_with($b, 'fLaC'),
             'webm' => str_starts_with($b, "\x1A\x45\xDF\xA3"),
             'glb' => str_starts_with($b, 'glTF'),
+            // SPZ : gzip ou en-tête NGSP ; PLY : en-tête texte ; SPLAT : enregistrements de 32 octets ; SOG : zip
+            'spz' => str_starts_with($b, "\x1F\x8B") || str_starts_with($b, 'NGSP'),
+            'ply' => str_starts_with($b, "ply\n") || str_starts_with($b, "ply\r\n"),
+            'splat' => \strlen($b) % 32 === 0 && !str_starts_with(ltrim($b), '<'),
+            'sog' => str_starts_with($b, "PK\x03\x04"),
             'woff2' => str_starts_with($b, 'wOF2'),
             'mp3' => str_starts_with($b, 'ID3') || (\strlen($b) > 1 && ord($b[0]) === 0xFF && (ord($b[1]) & 0xE0) === 0xE0),
             'json' => self::isJson($b),
