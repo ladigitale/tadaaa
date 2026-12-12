@@ -169,7 +169,7 @@ final class ArtifactDocumentValidator
         .'PIÈGES : (1) nodes ne s’applique qu’une fois le GLB chargé (réappliqué automatiquement après chaque chargement) ; (2) donner les positions finales des nœuds dans le reducer, pas des deltas ; (3) pas de $random / $now dans le reducer : c’est ease qui anime ; (4) sans GLB (glb absent) la scène montre un cube de démo. '
         .'Sortie (out-data-provider) : yaw pitch distance hitObjectId hitX/Y/Z moving ready nodesMissing (nombre de noms de nodes introuvables : à 0 en régime normal). '
         .'Personnages, décors, mondes animés sans glb : clé monde (voir la règle « monde »). '
-        .'CAPTURES PHOTO-RÉALISTES (Gaussian splats : lieu, objet ou personne scannés) : <sonic-3d src="https://…/capture.spz" auto-rotate> (.spz, .ply, .splat, .ksplat, .sog ; préférer .spz, dix fois plus léger) ou "@asset:capture.spz" ; un fichier ouvert par sonic-file-open ref-data-provider="scene.asset" s’affiche dans <sonic-3d dataProvider="scene"> (format reconnu par le nom) ; asset {url, flip: true} pour un PLY issu d’un entraînement 3DGS tête en bas ; orbite, pick et post FX comme avec un glb ; erreur « splats illisibles (format) » dans status / error.';
+        .'CAPTURES PHOTO-RÉALISTES (Gaussian splats : lieu, objet ou personne scannés) : <sonic-3d src="https://…/capture.spz" auto-rotate> (.spz, .ply, .splat, .ksplat, .sog ; préférer .spz, dix fois plus léger) ou "@asset:capture.spz" ; un fichier ouvert par sonic-file-open accept=".spz,.ply,.splat,.ksplat,.sog" ref-provider="scene.asset" s’affiche dans <sonic-3d dataProvider="scene"> (format reconnu par le nom) ; asset {url, flip: true} pour un PLY issu d’un entraînement 3DGS tête en bas ; orbite, pick et post FX comme avec un glb ; erreur « splats illisibles (format) » dans status / error.';
 
     /** Mémo du format « monde » (creative-stack src/shared/monde) : mondes en primitives pour sonic-3d et sonic-2d. */
     private const MONDE_RULE = 'MONDES EN PRIMITIVES (sonic-3d ET sonic-2d, même JSON, mêmes nodes) : clé « monde » du DataProvider (ex. data.stores.jeu.initial.monde, objet JSON) ou attribut monde. Pour un jeu, des personnages animés, un décor détaillé, en 3D comme en 2D (vue de dessus, profil, face, iso) : préférer ce format à un glb. '
@@ -1721,11 +1721,12 @@ final class ArtifactDocumentValidator
             if (preg_match('#^data:model/gltf-binary(?:;[^,]*)?;base64,#i', $trim, $m) === 1) {
                 return $this->validateGlbBase64(substr($trim, \strlen($m[0])));
             }
-            if ($trim === '' || str_starts_with($trim, '/')) {
+            // asset de l'artefact (glb, splats), remplacé à la lecture par son URL https
+            if ($trim === '' || str_starts_with($trim, '/') || preg_match('/^@asset:[a-z0-9][a-z0-9._-]{0,63}$/', $trim) === 1) {
                 return null;
             }
             if (!str_starts_with(strtolower($trim), 'https://')) {
-                return 'src 3D : https uniquement.';
+                return 'src 3D : https ou "@asset:nom" uniquement.';
             }
             $host = parse_url($trim, PHP_URL_HOST);
             if (!\is_string($host)) {

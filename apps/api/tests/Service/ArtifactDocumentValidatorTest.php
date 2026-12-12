@@ -321,6 +321,19 @@ final class ArtifactDocumentValidatorTest extends TestCase
         }
     }
 
+    public function testAcceptsSonic3dAssetRefAndRejectsHttp(): void
+    {
+        $doc = $this->minimalDoc();
+        $doc['views'][0]['root']['nodes'][0] = ['tagName' => 'sonic-3d', 'attributes' => ['src' => '@asset:nebuleuse.spz']];
+        $result = $this->validator->validate($doc);
+        self::assertTrue($result['valid'], json_encode($result['errors']));
+
+        foreach (['http://exemple.org/a.spz', '@asset:../x.glb', 'javascript:alert(1)'] as $src) {
+            $doc['views'][0]['root']['nodes'][0]['attributes']['src'] = $src;
+            self::assertFalse($this->validator->validate($doc)['valid'], $src);
+        }
+    }
+
     public function testCatalogHas3dSceneRule(): void
     {
         self::assertContains('3d', ArtifactDocumentValidator::LONG_RULES);
