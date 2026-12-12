@@ -567,6 +567,12 @@ final class ArtifactService
         );
     }
 
+    /** `expandAssets` pour un artefact que `user` peut lire (rendu headless d'un artefact enregistré). */
+    public function expandAssetsForUser(User $user, string $idOrSlug, mixed $value, ?string $requestBaseUrl = null): mixed
+    {
+        return $this->expandAssets($this->requireReadableArtifact($user, $idOrSlug), $value, $requestBaseUrl);
+    }
+
     /** Préfixe https des URL d'assets de l'artefact `slug` (comme `expandAssets`), ou `null`. */
     public function assetUrlPrefix(string $slug, ?string $requestBaseUrl = null): ?string
     {

@@ -71,6 +71,7 @@ use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -483,13 +484,22 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             if ($idOrSlug === null) {
                 throw new BadRequestHttpException('document, id ou slug requis.');
             }
-            $document = $this->artifacts->getForUser($user, $idOrSlug)['document'];
+            $artifact = $this->artifacts->getForUser($user, $idOrSlug);
+            $document = $artifact['document'];
+            // Ses assets (`@asset:` développés en URL de l'API) sont chargés pour de vrai par le rendu :
+            // sinon textures et modèles reçoivent la réponse factice du serveur local.
+            $request = $context['request'] ?? null;
+            $base = $request instanceof Request ? $request->getSchemeAndHttpHost() : null;
+            $assetPrefix = \is_string($artifact['slug'] ?? null) ? $this->artifacts->assetUrlPrefix($artifact['slug'], $base) : null;
         }
         // Artefact enregistré : ses objets vides sont restaurés en objets (stdClass), le validateur lit des tableaux.
         $validation = $this->validator->validate(json_decode((string) json_encode($document), true));
         $document = ArtifactFiles::expand(json_decode((string) json_encode(JsonShape::restore($document, $emptyObjects)), false));
         if (!$validation['valid']) {
             return ['ok' => false, 'errors' => array_map(static fn (array $e): string => $e['path'].' : '.$e['message'], $validation['errors'])];
+        }
+        if (isset($assetPrefix, $idOrSlug)) {
+            $document = $this->artifacts->expandAssetsForUser($user, $idOrSlug, $document, $base);
         }
         $rendered = $this->renderer->render(array_filter([
             'document' => $document,
@@ -499,6 +509,7 @@ final class ArtifactMcpProcessor implements ProcessorInterface
             'settleMs' => $tool->settleMs,
             'fps' => $tool->fps,
             'fullPage' => $tool->fullPage,
+            'assetPrefix' => $assetPrefix ?? null,
         ], static fn (mixed $v): bool => $v !== null));
         $png = [...($rendered['shots'] ?? []), ...(\is_string($rendered['png']) ? [$rendered['png']] : [])];
 
