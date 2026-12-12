@@ -22,6 +22,7 @@
  *       {"shot": "apres-clic"}                // capture intermédiaire (nom)
  *     ],
  *     "settleMs": 800,                        // attente avant la capture finale
+ *     "fullPage": true,                       // capture finale de toute la page (défilement compris)
  *     "fps": true,                            // mesure sur 2 s : images/s, durée des images (p50/p95/max), tâches longues, mémoire JS → perf
  *     "outDir": "/tmp/render",                // dossier des PNG (défaut : ./render-out)
  *     "assetPrefix": "https://api…/api/public/artifacts/<slug>/assets/" // assets de l'artefact chargés pour de vrai (image de page)
@@ -110,14 +111,16 @@ const server = http.createServer((q, r) => {
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const IGNORED = /favicon|GL Driver Message|GPU stall|swiftshader/i;
+const IGNORED = /favicon|GL Driver Message|GPU stall|swiftshader|Service Worker registration blocked/i;
 const out = {ok: true, errors: [], warnings: [], failedRequests: [], blockedRequests: [], assertions: [], shaderErrors: [], screenshots: [], text: ""};
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || undefined,
   args: [...(asRoot ? ["--no-sandbox"] : []), "--disable-dev-shm-usage", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
 });
 try {
-  const page = await (await browser.newContext({viewport: req.viewport ?? {width: 900, height: 700}})).newPage();
+  // Service worker du viewer (sw.js) bloqué : ses requêtes échappent à page.route et partiraient vers la
+  // vraie API (404 sur les sources et collections de « preview »).
+  const page = await (await browser.newContext({viewport: req.viewport ?? {width: 900, height: 700}, serviceWorkers: "block"})).newPage();
   page.on("pageerror", (e) => out.errors.push(String(e.stack ?? e).slice(0, 600)));
   page.on("console", (m) => {
     const t = m.text();
@@ -152,6 +155,21 @@ try {
       };
     }
   });
+  // Animation figeable avant une capture : une scène lourde (3D sous rendu logiciel) occupe le fil principal
+  // à chaque image et la capture n'aboutit pas ; figée, la dernière image dessinée reste à l'écran.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let held = [];
+    window.__rafFreeze = (on) => {
+      window.__rafFrozen = on;
+      if (!on) {
+        const cbs = held;
+        held = [];
+        cbs.forEach((cb) => raf(cb));
+      }
+    };
+    window.requestAnimationFrame = (cb) => raf((t) => (window.__rafFrozen ? held.push(cb) : cb(t)));
+  });
   // Tâches longues (> 50 ms) : cumul depuis le chargement, pour le profilage.
   await page.addInitScript(() => {
     window.__lt = {count: 0, total: 0};
@@ -177,13 +195,25 @@ try {
       : route.abort();
   });
 
-  await page.goto(`${base}/preview${req.view ? `#${req.view}` : ""}`, {waitUntil: "load"});
+  // « load » attend chaque module et asset : une scène lourde le repousse au-delà du délai du rendu.
+  await page.goto(`${base}/preview${req.view ? `#${req.view}` : ""}`, {waitUntil: "domcontentloaded", timeout: 20000});
+  await page.waitForLoadState("load", {timeout: 10000}).catch(() => out.warnings.push("Page lente : événement load non reçu après 10 s, rendu poursuivi."));
   await page.waitForTimeout(600);
 
   const deep = `const all = (sel, r = document, a = []) => { r.querySelectorAll("*").forEach((e) => { if (e.matches(sel)) a.push(e); if (e.shadowRoot) all(sel, e.shadowRoot, a); }); return a; };`;
-  const shot = async (name) => {
+  const freeze = (on) => page.evaluate((v) => window.__rafFreeze?.(v), on).catch(() => {});
+  // Capture bornée ; si elle n'aboutit pas (fil principal saturé), nouvel essai animation figée.
+  const shot = async (name, fullPage = false, frozen = false) => {
     const file = path.join(outDir, `${name}.png`);
-    await page.screenshot({path: file});
+    try {
+      await page.screenshot({path: file, fullPage, timeout: frozen ? 15000 : 8000});
+    } catch (e) {
+      if (frozen) throw e;
+      await freeze(true);
+      await page.screenshot({path: file, fullPage, timeout: 12000});
+      await freeze(false);
+      out.warnings.push(`Capture « ${name} » prise animation figée : la page ne laissait pas le temps de capturer.`);
+    }
     out.screenshots.push(file);
   };
   const TXT = `(() => { const txt = (n) => { if (n.nodeType === 3) return n.textContent; if (n.nodeType !== 1 && n.nodeType !== 11) return ""; if (n.tagName === "STYLE" || n.tagName === "SCRIPT") return ""; let s = ""; if (n.shadowRoot) s += txt(n.shadowRoot); for (const c of n.childNodes) s += txt(c); return s; }; return txt(document.body).replace(/\\s+/g, " ").trim(); })()`;
@@ -245,7 +275,9 @@ try {
       jsHeapMB: lt1.heap ? +(lt1.heap / 1048576).toFixed(1) : null,
     };
   }
-  await shot("final");
+  // Capture finale animation figée : rien n'est perdu (dernière image dessinée) et c'est bien plus rapide.
+  await freeze(true);
+  await shot("final", req.fullPage === true, true);
   out.text = (await pageText()).slice(0, 1500);
   out.shaderErrors = [...new Set(await page.evaluate(() => window.__gl ?? []))].slice(0, 10);
   out.ok = out.errors.length === 0 && out.assertions.length === 0 && out.shaderErrors.length === 0;

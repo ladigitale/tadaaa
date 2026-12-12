@@ -1372,6 +1372,15 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertStringContainsString('pause', $messages[2]);
     }
 
+    public function testLintFlagsThreeScript(): void
+    {
+        $doc = ['scripts' => ['chartjs', 'three'], 'views' => [['id' => 'v', 'root' => ['tagName' => 'sonic-3d']]]];
+        $warnings = $this->validator->lint($doc);
+        self::assertSame('/scripts/1', $warnings[0]['path'] ?? null);
+        self::assertStringContainsString('deuxième copie de Three.js', $warnings[0]['message']);
+        self::assertSame([], array_filter($this->validator->lint(['scripts' => ['chartjs']] + $doc), static fn (array $w): bool => str_starts_with($w['path'], '/scripts')));
+    }
+
     public function testAcceptsPlainTextContentAndNodeId(): void
     {
         $doc = $this->minimalDoc();
