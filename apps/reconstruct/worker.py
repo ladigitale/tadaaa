@@ -225,7 +225,7 @@ def reconstruct(job: Path) -> None:
     }
     shutil.rmtree(work, ignore_errors=True)
     (job / "input.zip").unlink(missing_ok=True)
-    status.data.update(state="done", step="done", progress=1.0, stats=stats, finishedAt=iso(now()))
+    status.data.update(state="done", step="done", progress=1.0, stats=stats, placed=stats["registered"], finishedAt=iso(now()))
     status.flush()
 
 
