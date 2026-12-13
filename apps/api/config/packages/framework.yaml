@@ -82,6 +82,19 @@ framework:
             limit: 3
             interval: '10 minutes'
             lock_factory: null
+        # Reconstructions photogrammétriques (sonic-reconstruct) : nouveaux envois de photos, par IP.
+        # Coûteux pour le serveur (plusieurs minutes de calcul chacun) : peu par heure.
+        artifacts_reconstruct:
+            policy: sliding_window
+            limit: 4
+            interval: '1 hour'
+            lock_factory: null
+        # Morceaux de ces envois (16 Mo chacun, 10 au plus par envoi), par IP.
+        artifacts_reconstruct_parts:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+            lock_factory: null
         # Lieux partagés (data.places) : poser, supprimer, signaler ; plafond quotidien par IP dans ArtifactPlaceService.
         artifacts_places:
             policy: sliding_window

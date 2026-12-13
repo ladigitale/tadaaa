@@ -30,6 +30,10 @@ parameters:
     env(LEGAL_HOST_ADDRESS): ''
     env(LEGAL_HOST_CONTACT): ''
     env(LEGAL_PRIVACY_EMAIL): ''
+    # Reconstructions photogrammétriques : dossier partagé avec le worker COLMAP (apps/reconstruct).
+    env(RECONSTRUCT_DIR): '%kernel.project_dir%/var/reconstruct'
+    env(RECONSTRUCT_MAX_DISK_BYTES): '3221225472'
+    env(RECONSTRUCT_RETENTION_HOURS): '24'
     env(ARTIFACTS_PUBLIC_URL): 'http://localhost:3300'
     # Hôtes https autorisés pour update_artifact `fetch` (liste séparée par des virgules) ; vide = GitHub raw/gist.
     env(ARTIFACT_FETCH_HOSTS): ''
