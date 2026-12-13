@@ -85,7 +85,7 @@ final class PublicArtifactReconstructionController extends AbstractController
     }
 
     #[Route('/{id}/files/{name}', name: 'api_public_artifact_reconstruction_file', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}', 'name' => 'dataset\.zip|points\.ply'])]
-    public function file(string $slug, string $id, string $name, Request $request): Response
+    public function download(string $slug, string $id, string $name, Request $request): Response
     {
         $this->consume($this->publicLimiter, $request, 'Trop de requêtes, réessayez dans quelques secondes.');
         $artifact = $this->readable($slug, $request);
