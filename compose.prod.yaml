@@ -97,8 +97,13 @@ services:
       # par le runner hôte (scripts/ops/install-deploy-runner.sh). Vide = personne n'y a accès.
       OPS_DIR: /srv/ops
       OPS_DEPLOY_USERS: ${OPS_DEPLOY_USERS:-}
+      # Reconstructions photogrammétriques (sonic-reconstruct) : dossier partagé avec le service reconstruct.
+      RECONSTRUCT_DIR: /srv/reconstruct
+      RECONSTRUCT_MAX_DISK_BYTES: ${RECONSTRUCT_MAX_DISK_BYTES:-3221225472}
+      RECONSTRUCT_RETENTION_HOURS: ${RECONSTRUCT_RETENTION_HOURS:-24}
     volumes:
       - jwt_keys:/app/config/jwt
+      - reconstruct_data:/srv/reconstruct
       - ${OPS_HOST_DIR:-./var/ops}:/srv/ops
       - ${ARTIFACTS_DIST:-./apps/artifacts/dist}:/srv/artifacts-dist:ro
     expose:
@@ -112,6 +117,24 @@ services:
     depends_on:
       database:
         condition: service_healthy
+
+  # Worker COLMAP (CPU) : une reconstruction à la fois, 2 fils de calcul, priorité basse, sans réseau.
+  reconstruct:
+    image: ${IMAGES_PREFIX:-}tada-reconstruct:prod
+    build:
+      context: ./apps/reconstruct
+    restart: unless-stopped
+    network_mode: none
+    environment:
+      RECONSTRUCT_DIR: /data
+      RECONSTRUCT_THREADS: ${RECONSTRUCT_THREADS:-2}
+      RECONSTRUCT_RETENTION_HOURS: ${RECONSTRUCT_RETENTION_HOURS:-24}
+    volumes:
+      - reconstruct_data:/data
+    # Poids relatif (jamais d'échec quel que soit le nombre de cœurs de l'hôte) : l'API garde la main.
+    cpu_shares: 256
+    mem_limit: ${RECONSTRUCT_MEM_LIMIT:-4g}
+    stop_grace_period: 20s
 
   database:
     image: postgres:${POSTGRES_VERSION:-16}-alpine
@@ -133,3 +156,4 @@ volumes:
   edge_caddy_config:
   database_data:
   jwt_keys:
+  reconstruct_data:
