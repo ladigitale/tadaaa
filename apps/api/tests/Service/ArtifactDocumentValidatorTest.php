@@ -905,7 +905,7 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertStringStartsWith('7.', $validator->concordeVersion());
         foreach (['sonic-button', 'sonic-alert', 'sonic-radio', 'sonic-switch', 'sonic-store', 'sonic-sound', 'sonic-physics', 'div',
             // Derniers addons de la creative-stack : le catalogue livré doit les connaître (sinon le validateur les refuse).
-            'sonic-animate', 'sonic-clock', 'sonic-timeline', 'sonic-p2p', 'sonic-fullscreen', 'sonic-pointer-lock', 'sonic-wake-lock', 'sonic-orientation', 'sonic-capabilities', 'sonic-still', 'sonic-file-open', 'sonic-tape', 'sonic-plot', 'sonic-vector-op', 'sonic-vector-library', 'sonic-vectorize', 'sonic-blobs', 'sonic-ocr', 'sonic-ragdoll', 'sonic-sketch', 'sonic-train', 'sonic-predict', 'sonic-scroll', 'sonic-cursor', 'sonic-split-text', 'sonic-segment-anything', 'sonic-paint', 'sonic-palette', 'sonic-markdown', 'sonic-sql', 'sonic-solid'] as $tag) {
+            'sonic-animate', 'sonic-clock', 'sonic-timeline', 'sonic-p2p', 'sonic-fullscreen', 'sonic-pointer-lock', 'sonic-wake-lock', 'sonic-orientation', 'sonic-capabilities', 'sonic-still', 'sonic-file-open', 'sonic-tape', 'sonic-plot', 'sonic-vector-op', 'sonic-vector-library', 'sonic-vectorize', 'sonic-blobs', 'sonic-ocr', 'sonic-ragdoll', 'sonic-sketch', 'sonic-train', 'sonic-predict', 'sonic-scroll', 'sonic-cursor', 'sonic-split-text', 'sonic-segment-anything', 'sonic-paint', 'sonic-palette', 'sonic-markdown', 'sonic-sql', 'sonic-solid', 'sonic-video-frames'] as $tag) {
             self::assertContains($tag, $validator->allowedTags(), $tag);
         }
         self::assertFalse(\in_array('sonic-example', $validator->allowedTags(), true));
@@ -925,8 +925,8 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertArrayHasKey('a2ui', $targeted['rules']);
         self::assertArrayHasKey('interdit', $targeted['rules']);
         self::assertFalse(isset($targeted['rules']['audio']) || isset($targeted['examples']) || isset($targeted['scripts']));
-        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique) ; 20 400 avec sonic-score dans l’index des composants.
-        self::assertLessThan(20_400, \strlen((string) json_encode($targeted)));
+        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique) ; 20 400 avec sonic-score dans l’index des composants ; 20 500 avec sonic-video-frames.
+        self::assertLessThan(20_500, \strlen((string) json_encode($targeted)));
         $full = $validator->mcpCatalogPayload(true);
         self::assertArrayHasKey('audio', $full['rules']);
         self::assertArrayHasKey('examples', $full);
