@@ -22,7 +22,7 @@
     {"name": "vision", "rules": ["media", "ia"], "addons": ["vision", "blobs", "ocr", "vectorize"], "skills": ["experience"],
      "description": "Vision dans le navigateur : visage, mains, pose, objets, segmentation, détourage (sonic-*-tracker, sonic-segmenter, sonic-mask-replace), comptage d'objets (sonic-blobs), lecture de texte (sonic-ocr), image vers SVG (sonic-vectorize). À lire avant un effet qui suit une personne ou analyse une image."},
     {"name": "ia", "rules": ["ia"], "addons": ["hugging-face-infer", "speech", "predict"], "skills": ["experience"],
-     "description": "IA locale (Transformers.js : sonic-hugging-face-infer, sonic-segment-anything, modèles autorisés et raccourcis), voix (sonic-speak, sonic-listen, Whisper), entraînement et prédiction dans le navigateur (sonic-train, sonic-predict). À lire avant tout modèle d'IA dans un artefact."},
+     "description": "IA locale (Transformers.js : sonic-hugging-face-infer, sonic-segment-anything, modèles autorisés et raccourcis), voix (sonic-speak, sonic-listen, Whisper), entraînement et prédiction dans le navigateur (sonic-train, sonic-predict, sonic-neural : réseau appris par l’exemple et branché aux DataProviders, export ONNX). À lire avant tout modèle d'IA dans un artefact."},
     {"name": "physique", "rules": ["physique"], "addons": ["physics"], "skills": ["jeu"],
      "description": "Physique 2D planck.js (sonic-physics, sonic-body, sonic-joint, sonic-ragdoll) : gravité, collisions, contacts vers un store, glisser, pantins articulés. À lire avant un jeu ou une scène où les objets tombent, rebondissent ou se heurtent."},
     {"name": "3d", "rules": ["3d"], "addons": ["3d"], "skills": ["jeu", "experience"],
