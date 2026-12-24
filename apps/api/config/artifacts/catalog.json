@@ -5321,7 +5321,15 @@
       "props": {
         "rack": {
           "type": "string",
-          "description": "DP du patch {modules:[{id,type,p:{potard:valeur}}], cables:[{from:\"id.sortie\",to:\"id.entrée\"}], playing, selected} ; une entrée = un câble"
+          "description": "DP du patch {modules:[{id,type,p:{potard:valeur}}], cables:[{from:\"id.sortie\",to:\"id.entrée\"}], playing, selected, macros:[{v,auto,midi,on:[{m,t,k,a,b,s,c}]}]} ; une entrée = un câble ; macros : voir sonic-modular-macros"
+        },
+        "cast": {
+          "type": "string",
+          "description": "DP où publier le circuit d'image et les tensions (~20 fois par seconde), à donner au share d'un sonic-p2p pour un autre écran"
+        },
+        "remote": {
+          "type": "string",
+          "description": "DP <id>Peers d'un sonic-p2p : rejoue les images d'un autre sonic-modular (cast), sans son ; rack ignoré"
         },
         "output": {
           "type": "string",
@@ -5338,6 +5346,29 @@
       },
       "addon": "audio",
       "description": "Synthé modulaire : jusqu'à 96 modules élémentaires (VCO, LFO, ADSR, VCA, VCF, S&H, quantifieur, horloges, logique, retards…) reliés par des câbles, boucles permises, dans un seul AudioWorklet ; patch lu en DataProvider"
+    },
+    {
+      "name": "sonic-modular-macros",
+      "props": {
+        "engine": {
+          "type": "string",
+          "description": "#id du sonic-modular"
+        },
+        "midi": {
+          "type": "string",
+          "description": "#id du sonic-midi (document : capabilities midi) ; absent = pas de MIDI"
+        },
+        "target": {
+          "type": "string",
+          "description": "Store qui reçoit {type: macros, payload: liste} à ranger dans rack.macros"
+        },
+        "notice-provider": {
+          "type": "string",
+          "description": "DP où écrire les messages {text, status, n} (sonic-notify watch)"
+        }
+      },
+      "addon": "audio",
+      "description": "Macros du synthé modulaire : 8 à 16 potards qui règlent chacun jusqu'à 12 potards du rack, avec minimum, maximum et courbe (forme, pente) par réglage ; suivent un contrôle MIDI appris (CC, note, bend, pression). Sans réglage choisi, une macro prend d'elle-même les potards utiles du patch (filtre, espace, couleur…). Envoie macros (liste complète) à un store"
     },
     {
       "name": "sonic-modular-rack",
@@ -5371,7 +5402,7 @@
         },
         "max-size": {
           "type": "number",
-          "description": "Hauteur maximale de calcul en px (540), baissée seule si l'appareil est lent"
+          "description": "Hauteur maximale de calcul en px (1080) ; la définition baisse et remonte seule selon l'appareil"
         }
       },
       "addon": "audio",
@@ -5896,6 +5927,10 @@
         },
         "pseudo": {
           "type": "string"
+        },
+        "room": {
+          "type": "string",
+          "description": "Code (3 à 24 lettres ou chiffres) d'un salon permanent : y entre ou le crée, y revient seul après une coupure ; vide = le quitte"
         },
         "share": {
           "type": "string"
@@ -10752,5 +10787,5 @@
     "u",
     "template"
   ],
-  "notes": "SDUINode uses tagName+attributes+nodes only. js/css/markup/innerHTML/prefix/suffix rejected for XSS. Optional top-level scripts: IDs from scripts-catalog.json only (CDN jsDelivr pinned). Concorde components: see props (values = allowed values). creative-stack addons: 2d (sonic-2d, sonic-sprite) [requires: pixi.js]; 3d (sonic-3d, sonic-xr) [requires: three]; anchor (sonic-anchor-ref, sonic-anchor, sonic-anchor-view); animation (sonic-animate, sonic-clock, sonic-timeline, sonic-skeleton, sonic-bone, sonic-puppet); audio (sonic-patch, sonic-voice, sonic-osc, sonic-noise, sonic-audio-input, sonic-mixer, sonic-filter, sonic-vca, sonic-env, sonic-lfo, sonic-shaper, sonic-pan, sonic-delay, sonic-reverb, sonic-chorus, sonic-ladder, sonic-fold, sonic-karplus, sonic-resonator, sonic-grain, sonic-sample-osc, sonic-comp, sonic-mod, sonic-param, sonic-sequencer, sonic-sampler, sonic-audio-describe, sonic-audio-analyser, sonic-mic, sonic-audio-recorder, sonic-audio-player, sonic-midi, sonic-audio-unlock, sonic-audio-master, sonic-audio-load, sonic-modular, sonic-modular-rack, sonic-modular-screen); blobs (sonic-blobs); bluetooth (sonic-bluetooth, sonic-label-printer); capture (sonic-capture-set, sonic-video-frames); color (sonic-palette, sonic-palette-editor, sonic-theme-colors); controller (sonic-controller); cursor (sonic-cursor); device (sonic-fullscreen, sonic-pointer-lock, sonic-wake-lock, sonic-orientation, sonic-geolocation, sonic-clipboard, sonic-share, sonic-vibrate, sonic-nfc, sonic-hid, sonic-usb, sonic-page-state, sonic-perf, sonic-capabilities); grbl (sonic-grbl, sonic-laser-import, sonic-gcode, sonic-laser-pattern, sonic-laser-3d, sonic-gcode-view); hugging-face-infer (sonic-hugging-face-infer, sonic-segment-anything) [requires: @huggingface/transformers]; interactive (sonic-store, sonic-keyboard, sonic-gamepad, sonic-gesture, sonic-action, sonic-ticker, sonic-trigger, sonic-motion, sonic-matrix, sonic-notify, sonic-css-vars, sonic-slider, sonic-drag, sonic-drop, sonic-cables, sonic-jack); map (sonic-map) [requires: maplibre-gl]; markdown (sonic-markdown); media (sonic-camera, sonic-video, sonic-frame-sync, sonic-luma, sonic-morse, sonic-screen, sonic-media-start, sonic-media-recorder, sonic-video-export, sonic-media-download, sonic-still, sonic-file-open, sonic-motion-detector, sonic-color-tracker); ocr (sonic-ocr); p2p (sonic-p2p); paint (sonic-paint); physics (sonic-physics, sonic-body, sonic-joint, sonic-ragdoll); plot (sonic-plot, sonic-graph); predict (sonic-train, sonic-predict, sonic-neural, sonic-cluster); procgen (sonic-procgen) [requires: three]; qr (sonic-qr, sonic-qr-reader, sonic-qr-sender, sonic-qr-receiver); reconstruct (sonic-reconstruct); score (sonic-score); scroll (sonic-scroll); serial (sonic-serial); shader (sonic-shader); sketch (sonic-sketch, sonic-sketch-guide, sonic-painterly); solid (sonic-solid); sound (sonic-sound, sonic-sfx); speech (sonic-speak, sonic-listen); splat-train (sonic-splat-train); sql (sonic-sql); stage (sonic-stage); swarm (sonic-swarm); tape (sonic-tape, sonic-stretch); text (sonic-split-text); typst (sonic-typst); vector (sonic-vector-op, sonic-vector-library); vectorize (sonic-vectorize); vision (sonic-hand-tracker, sonic-face-tracker, sonic-pose-tracker, sonic-object-detector, sonic-segmenter, sonic-click-segmenter, sonic-image-embedder, sonic-landmarks-overlay, sonic-face-mesh, sonic-mask-replace, sonic-example-classifier); webgpu (sonic-webgpu). Capabilities required for camera / microphone / MIDI / screen."
+  "notes": "SDUINode uses tagName+attributes+nodes only. js/css/markup/innerHTML/prefix/suffix rejected for XSS. Optional top-level scripts: IDs from scripts-catalog.json only (CDN jsDelivr pinned). Concorde components: see props (values = allowed values). creative-stack addons: 2d (sonic-2d, sonic-sprite) [requires: pixi.js]; 3d (sonic-3d, sonic-xr) [requires: three]; anchor (sonic-anchor-ref, sonic-anchor, sonic-anchor-view); animation (sonic-animate, sonic-clock, sonic-timeline, sonic-skeleton, sonic-bone, sonic-puppet); audio (sonic-patch, sonic-voice, sonic-osc, sonic-noise, sonic-audio-input, sonic-mixer, sonic-filter, sonic-vca, sonic-env, sonic-lfo, sonic-shaper, sonic-pan, sonic-delay, sonic-reverb, sonic-chorus, sonic-ladder, sonic-fold, sonic-karplus, sonic-resonator, sonic-grain, sonic-sample-osc, sonic-comp, sonic-mod, sonic-param, sonic-sequencer, sonic-sampler, sonic-audio-describe, sonic-audio-analyser, sonic-mic, sonic-audio-recorder, sonic-audio-player, sonic-midi, sonic-audio-unlock, sonic-audio-master, sonic-audio-load, sonic-modular, sonic-modular-rack, sonic-modular-macros, sonic-modular-screen); blobs (sonic-blobs); bluetooth (sonic-bluetooth, sonic-label-printer); capture (sonic-capture-set, sonic-video-frames); color (sonic-palette, sonic-palette-editor, sonic-theme-colors); controller (sonic-controller); cursor (sonic-cursor); device (sonic-fullscreen, sonic-pointer-lock, sonic-wake-lock, sonic-orientation, sonic-geolocation, sonic-clipboard, sonic-share, sonic-vibrate, sonic-nfc, sonic-hid, sonic-usb, sonic-page-state, sonic-perf, sonic-capabilities); grbl (sonic-grbl, sonic-laser-import, sonic-gcode, sonic-laser-pattern, sonic-laser-3d, sonic-gcode-view); hugging-face-infer (sonic-hugging-face-infer, sonic-segment-anything) [requires: @huggingface/transformers]; interactive (sonic-store, sonic-keyboard, sonic-gamepad, sonic-gesture, sonic-action, sonic-ticker, sonic-trigger, sonic-motion, sonic-matrix, sonic-notify, sonic-css-vars, sonic-slider, sonic-drag, sonic-drop, sonic-cables, sonic-jack); map (sonic-map) [requires: maplibre-gl]; markdown (sonic-markdown); media (sonic-camera, sonic-video, sonic-frame-sync, sonic-luma, sonic-morse, sonic-screen, sonic-media-start, sonic-media-recorder, sonic-video-export, sonic-media-download, sonic-still, sonic-file-open, sonic-motion-detector, sonic-color-tracker); ocr (sonic-ocr); p2p (sonic-p2p); paint (sonic-paint); physics (sonic-physics, sonic-body, sonic-joint, sonic-ragdoll); plot (sonic-plot, sonic-graph); predict (sonic-train, sonic-predict, sonic-neural, sonic-cluster); procgen (sonic-procgen) [requires: three]; qr (sonic-qr, sonic-qr-reader, sonic-qr-sender, sonic-qr-receiver); reconstruct (sonic-reconstruct); score (sonic-score); scroll (sonic-scroll); serial (sonic-serial); shader (sonic-shader); sketch (sonic-sketch, sonic-sketch-guide, sonic-painterly); solid (sonic-solid); sound (sonic-sound, sonic-sfx); speech (sonic-speak, sonic-listen); splat-train (sonic-splat-train); sql (sonic-sql); stage (sonic-stage); swarm (sonic-swarm); tape (sonic-tape, sonic-stretch); text (sonic-split-text); typst (sonic-typst); vector (sonic-vector-op, sonic-vector-library); vectorize (sonic-vectorize); vision (sonic-hand-tracker, sonic-face-tracker, sonic-pose-tracker, sonic-object-detector, sonic-segmenter, sonic-click-segmenter, sonic-image-embedder, sonic-landmarks-overlay, sonic-face-mesh, sonic-mask-replace, sonic-example-classifier); webgpu (sonic-webgpu). Capabilities required for camera / microphone / MIDI / screen."
 }
