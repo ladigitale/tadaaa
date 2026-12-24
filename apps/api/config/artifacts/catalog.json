@@ -675,6 +675,48 @@
       "description": "Analyse master ou #id : DP {status, error, rms, peak, db, bands[], centroidHz, onset, onsetCount, pitchHz, settings} + texture lisible par sonic-shader channel0='#id' (ligne 0 spectre, ligne 1 onde) ; DP params {bands, fft, smoothing, pitch, onsetThreshold, rate} en direct (analyseur reconfiguré sans couper le son). Analyse musicale à la demande, features=\"pitch onset tempo\" (rien de calculé sans) : pitch = {hz, note (\"A4\"), midi, cents, clarity} ou null (YIN) ; attack = {count, lastOnsetAt (ms, horloge performance.now), strength 0..1} (flux spectral, seuil = médiane mobile × onset-threshold) + action {type: \"audio:onset\", payload: {count, strength, at}} vers target ; tempo = {bpm (null au début, ~4 s d'écoute), confidence 0..1, beat (compteur), phase 0..1} (autocorrélation sur 8 s, 60..200 BPM) + action {type: \"audio:beat\", payload: {beat, bpm, confidence, at}} vers target ; state.features = liste active"
     },
     {
+      "name": "sonic-audio-describe",
+      "props": {
+        "source": {
+          "type": "string"
+        },
+        "out-data-provider": {
+          "type": "string"
+        },
+        "samples-provider": {
+          "type": "string"
+        },
+        "state-provider": {
+          "type": "string"
+        },
+        "control": {
+          "type": "string"
+        },
+        "params": {
+          "type": "string"
+        },
+        "add": {
+          "type": "boolean"
+        },
+        "slice": {
+          "type": "string",
+          "description": "none | onset | fixed"
+        },
+        "slice-s": {
+          "type": "number"
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Plus haut = moins de morceaux"
+        },
+        "max-sounds": {
+          "type": "number"
+        }
+      },
+      "addon": "audio",
+      "description": "Décrit des sons par des nombres comparables, après découpe éventuelle : source (DP séparés par des virgules : adresse, {url, name}, liste), slice none|onset|fixed, slice-s, threshold, max-sounds, add (garde les sons déjà reçus) ; out-data-provider [{id, name, url, start, end, duration, loudness, brightness, noise, tonal, pitch, attack, timbre [12]}] (pour sonic-cluster) ; samples-provider {id: {url, start, end}} (pour sonic-sampler samples-provider) ; control compteurs {undo, clear} (+ réglages) ; params {slice, sliceS, threshold, maxSounds} ; state-provider {status empty|loading|done|error, error, files, count, progress, settings}"
+    },
+    {
       "name": "sonic-audio-input",
       "props": {
         "name": {
@@ -1827,6 +1869,76 @@
       "description": "Produit du temps, n'anime rien : écrit t (0..1), time, duration, playing, rate, direction, origin dans son DataProvider. Se pilote en écrivant playing, rate ou t."
     },
     {
+      "name": "sonic-cluster",
+      "props": {
+        "data-provider": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "string",
+          "description": "Colonnes et poids : timbre*3, brightness"
+        },
+        "id-field": {
+          "type": "string"
+        },
+        "keep": {
+          "type": "string"
+        },
+        "out-data-provider": {
+          "type": "string"
+        },
+        "state-provider": {
+          "type": "string"
+        },
+        "control": {
+          "type": "string"
+        },
+        "params": {
+          "type": "string"
+        },
+        "point-from": {
+          "type": "string",
+          "description": "DP {x, y} de la carte"
+        },
+        "input-from": {
+          "type": "string",
+          "description": "DP d'une ligne nouvelle à situer"
+        },
+        "near-provider": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "number",
+          "description": "0 : automatique (8 au plus)"
+        },
+        "map": {
+          "type": "string",
+          "description": "umap | pca"
+        },
+        "neighbors": {
+          "type": "number"
+        },
+        "spread": {
+          "type": "number",
+          "description": "0 serré à 1 aéré"
+        },
+        "isolation": {
+          "type": "number"
+        },
+        "seed": {
+          "type": "number"
+        },
+        "nearest": {
+          "type": "number"
+        },
+        "reach": {
+          "type": "number"
+        }
+      },
+      "addon": "predict",
+      "description": "Range des lignes sans étiquettes (sons décrits, clients, mesures, vecteurs) : groupes, carte 2D où ce qui se ressemble est proche, cas isolés. data-provider ([{…}], {rows}, CSV ; nombres et tableaux de nombres), fields (colonnes et poids : timbre*3, brightness ; vide : toutes), id-field, keep (colonnes recopiées) ; out-data-provider [{id, x, y (0..1), group, outlier, isolated, …keep}] ; state-provider {status empty|running|done|error, error, count, stage, progress, fields, ignored, groupCount, groups [{group, count, x, y, mean, traits [{field, gap, mean}]}], isolated, quality, settings} ; point-from {x, y} ou input-from (ligne nouvelle) → near-provider {id, count (trigger), events [{sample: id}] pour sonic-sampler, group, distance, x, y, outlier, isolated, items} ; control compteurs {run, stop} (+ réglages) ; params {fields, groups (0 = auto), map umap|pca, neighbors, spread, isolation, seed, nearest, reach} (priorité attributs < control < params) ; 3000 lignes au plus"
+    },
+    {
       "name": "sonic-color-tracker",
       "props": {
         "source": {
@@ -2553,6 +2665,10 @@
         },
         "out-data-provider": {
           "type": "string"
+        },
+        "multiple": {
+          "type": "boolean",
+          "description": "Plusieurs fichiers : ref-provider les reçoit l'un après l'autre"
         }
       },
       "addon": "media",
@@ -10636,5 +10752,5 @@
     "u",
     "template"
   ],
-  "notes": "SDUINode uses tagName+attributes+nodes only. js/css/markup/innerHTML/prefix/suffix rejected for XSS. Optional top-level scripts: IDs from scripts-catalog.json only (CDN jsDelivr pinned). Concorde components: see props (values = allowed values). creative-stack addons: 2d (sonic-2d, sonic-sprite) [requires: pixi.js]; 3d (sonic-3d, sonic-xr) [requires: three]; anchor (sonic-anchor-ref, sonic-anchor, sonic-anchor-view); animation (sonic-animate, sonic-clock, sonic-timeline, sonic-skeleton, sonic-bone, sonic-puppet); audio (sonic-patch, sonic-voice, sonic-osc, sonic-noise, sonic-audio-input, sonic-mixer, sonic-filter, sonic-vca, sonic-env, sonic-lfo, sonic-shaper, sonic-pan, sonic-delay, sonic-reverb, sonic-chorus, sonic-ladder, sonic-fold, sonic-karplus, sonic-resonator, sonic-grain, sonic-sample-osc, sonic-comp, sonic-mod, sonic-param, sonic-sequencer, sonic-sampler, sonic-audio-analyser, sonic-mic, sonic-audio-recorder, sonic-audio-player, sonic-midi, sonic-audio-unlock, sonic-audio-master, sonic-audio-load, sonic-modular, sonic-modular-rack, sonic-modular-screen); blobs (sonic-blobs); bluetooth (sonic-bluetooth, sonic-label-printer); capture (sonic-capture-set, sonic-video-frames); color (sonic-palette, sonic-palette-editor, sonic-theme-colors); controller (sonic-controller); cursor (sonic-cursor); device (sonic-fullscreen, sonic-pointer-lock, sonic-wake-lock, sonic-orientation, sonic-geolocation, sonic-clipboard, sonic-share, sonic-vibrate, sonic-nfc, sonic-hid, sonic-usb, sonic-page-state, sonic-perf, sonic-capabilities); grbl (sonic-grbl, sonic-laser-import, sonic-gcode, sonic-laser-pattern, sonic-laser-3d, sonic-gcode-view); hugging-face-infer (sonic-hugging-face-infer, sonic-segment-anything) [requires: @huggingface/transformers]; interactive (sonic-store, sonic-keyboard, sonic-gamepad, sonic-gesture, sonic-action, sonic-ticker, sonic-trigger, sonic-motion, sonic-matrix, sonic-notify, sonic-css-vars, sonic-slider, sonic-drag, sonic-drop, sonic-cables, sonic-jack); map (sonic-map) [requires: maplibre-gl]; markdown (sonic-markdown); media (sonic-camera, sonic-video, sonic-frame-sync, sonic-luma, sonic-morse, sonic-screen, sonic-media-start, sonic-media-recorder, sonic-video-export, sonic-media-download, sonic-still, sonic-file-open, sonic-motion-detector, sonic-color-tracker); ocr (sonic-ocr); p2p (sonic-p2p); paint (sonic-paint); physics (sonic-physics, sonic-body, sonic-joint, sonic-ragdoll); plot (sonic-plot, sonic-graph); predict (sonic-train, sonic-predict, sonic-neural); procgen (sonic-procgen) [requires: three]; qr (sonic-qr, sonic-qr-reader, sonic-qr-sender, sonic-qr-receiver); reconstruct (sonic-reconstruct); score (sonic-score); scroll (sonic-scroll); serial (sonic-serial); shader (sonic-shader); sketch (sonic-sketch, sonic-sketch-guide, sonic-painterly); solid (sonic-solid); sound (sonic-sound, sonic-sfx); speech (sonic-speak, sonic-listen); splat-train (sonic-splat-train); sql (sonic-sql); stage (sonic-stage); swarm (sonic-swarm); tape (sonic-tape, sonic-stretch); text (sonic-split-text); typst (sonic-typst); vector (sonic-vector-op, sonic-vector-library); vectorize (sonic-vectorize); vision (sonic-hand-tracker, sonic-face-tracker, sonic-pose-tracker, sonic-object-detector, sonic-segmenter, sonic-click-segmenter, sonic-image-embedder, sonic-landmarks-overlay, sonic-face-mesh, sonic-mask-replace, sonic-example-classifier); webgpu (sonic-webgpu). Capabilities required for camera / microphone / MIDI / screen."
+  "notes": "SDUINode uses tagName+attributes+nodes only. js/css/markup/innerHTML/prefix/suffix rejected for XSS. Optional top-level scripts: IDs from scripts-catalog.json only (CDN jsDelivr pinned). Concorde components: see props (values = allowed values). creative-stack addons: 2d (sonic-2d, sonic-sprite) [requires: pixi.js]; 3d (sonic-3d, sonic-xr) [requires: three]; anchor (sonic-anchor-ref, sonic-anchor, sonic-anchor-view); animation (sonic-animate, sonic-clock, sonic-timeline, sonic-skeleton, sonic-bone, sonic-puppet); audio (sonic-patch, sonic-voice, sonic-osc, sonic-noise, sonic-audio-input, sonic-mixer, sonic-filter, sonic-vca, sonic-env, sonic-lfo, sonic-shaper, sonic-pan, sonic-delay, sonic-reverb, sonic-chorus, sonic-ladder, sonic-fold, sonic-karplus, sonic-resonator, sonic-grain, sonic-sample-osc, sonic-comp, sonic-mod, sonic-param, sonic-sequencer, sonic-sampler, sonic-audio-describe, sonic-audio-analyser, sonic-mic, sonic-audio-recorder, sonic-audio-player, sonic-midi, sonic-audio-unlock, sonic-audio-master, sonic-audio-load, sonic-modular, sonic-modular-rack, sonic-modular-screen); blobs (sonic-blobs); bluetooth (sonic-bluetooth, sonic-label-printer); capture (sonic-capture-set, sonic-video-frames); color (sonic-palette, sonic-palette-editor, sonic-theme-colors); controller (sonic-controller); cursor (sonic-cursor); device (sonic-fullscreen, sonic-pointer-lock, sonic-wake-lock, sonic-orientation, sonic-geolocation, sonic-clipboard, sonic-share, sonic-vibrate, sonic-nfc, sonic-hid, sonic-usb, sonic-page-state, sonic-perf, sonic-capabilities); grbl (sonic-grbl, sonic-laser-import, sonic-gcode, sonic-laser-pattern, sonic-laser-3d, sonic-gcode-view); hugging-face-infer (sonic-hugging-face-infer, sonic-segment-anything) [requires: @huggingface/transformers]; interactive (sonic-store, sonic-keyboard, sonic-gamepad, sonic-gesture, sonic-action, sonic-ticker, sonic-trigger, sonic-motion, sonic-matrix, sonic-notify, sonic-css-vars, sonic-slider, sonic-drag, sonic-drop, sonic-cables, sonic-jack); map (sonic-map) [requires: maplibre-gl]; markdown (sonic-markdown); media (sonic-camera, sonic-video, sonic-frame-sync, sonic-luma, sonic-morse, sonic-screen, sonic-media-start, sonic-media-recorder, sonic-video-export, sonic-media-download, sonic-still, sonic-file-open, sonic-motion-detector, sonic-color-tracker); ocr (sonic-ocr); p2p (sonic-p2p); paint (sonic-paint); physics (sonic-physics, sonic-body, sonic-joint, sonic-ragdoll); plot (sonic-plot, sonic-graph); predict (sonic-train, sonic-predict, sonic-neural, sonic-cluster); procgen (sonic-procgen) [requires: three]; qr (sonic-qr, sonic-qr-reader, sonic-qr-sender, sonic-qr-receiver); reconstruct (sonic-reconstruct); score (sonic-score); scroll (sonic-scroll); serial (sonic-serial); shader (sonic-shader); sketch (sonic-sketch, sonic-sketch-guide, sonic-painterly); solid (sonic-solid); sound (sonic-sound, sonic-sfx); speech (sonic-speak, sonic-listen); splat-train (sonic-splat-train); sql (sonic-sql); stage (sonic-stage); swarm (sonic-swarm); tape (sonic-tape, sonic-stretch); text (sonic-split-text); typst (sonic-typst); vector (sonic-vector-op, sonic-vector-library); vectorize (sonic-vectorize); vision (sonic-hand-tracker, sonic-face-tracker, sonic-pose-tracker, sonic-object-detector, sonic-segmenter, sonic-click-segmenter, sonic-image-embedder, sonic-landmarks-overlay, sonic-face-mesh, sonic-mask-replace, sonic-example-classifier); webgpu (sonic-webgpu). Capabilities required for camera / microphone / MIDI / screen."
 }
