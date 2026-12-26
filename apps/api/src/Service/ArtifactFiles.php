@@ -16,7 +16,7 @@ namespace App\Service;
 final class ArtifactFiles
 {
     public const MAX_FILES = 24;
-    public const MAX_FILE_BYTES = 65536;
+    public const MAX_FILE_BYTES = 196608;
     private const NAME = '/^[a-z0-9][a-z0-9._-]{0,63}$/';
     private const REF = '/^@file:([a-z0-9][a-z0-9._-]{0,63})$/';
     private const RESOURCE_REF = '/^(?:mine:[a-z0-9-]{1,64}|base:[a-z0-9-]{1,64}\/[a-z0-9-]{1,64})$/';

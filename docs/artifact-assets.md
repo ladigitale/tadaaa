@@ -2,7 +2,7 @@
 
 Un artefact peut posséder ses propres fichiers binaires : images, sons, vidéos, modèles 3D (`.glb`), JSON volumineux. Ils sont stockés en base (`artifact_assets`, `BYTEA`), servis par l'API et référencés dans le document par `@asset:<nom>`.
 
-Ils s'ajoutent aux `files` (texte inline, 24 × 64 Ko, voir `ArtifactFiles`) sans les remplacer : `files` sert à éditer un shader ou un réducteur dans le document ; les assets servent à tout ce qui est binaire ou gros, hors du document (donc hors de sa limite de 512 Ko).
+Ils s'ajoutent aux `files` (texte inline, 24 × 192 Ko, voir `ArtifactFiles`) sans les remplacer : `files` sert à éditer un shader ou un réducteur dans le document ; les assets servent à tout ce qui est binaire ou gros, hors du document (donc hors de sa limite de 512 Ko).
 
 ## Limites
 
