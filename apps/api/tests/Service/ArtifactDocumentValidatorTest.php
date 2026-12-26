@@ -925,8 +925,8 @@ final class ArtifactDocumentValidatorTest extends TestCase
         self::assertArrayHasKey('a2ui', $targeted['rules']);
         self::assertArrayHasKey('interdit', $targeted['rules']);
         self::assertFalse(isset($targeted['rules']['audio']) || isset($targeted['examples']) || isset($targeted['scripts']));
-        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique) ; 20 400 avec sonic-score dans l’index des composants ; 20 500 avec sonic-video-frames.
-        self::assertLessThan(20_500, \strlen((string) json_encode($targeted)));
+        // 20 200 : la règle « page » décrit aussi `ssr` (rendu serveur de la page publique) ; 20 400 avec sonic-score dans l’index des composants ; 20 500 avec sonic-video-frames ; 20 700 avec les prises et macros du synthé modulaire.
+        self::assertLessThan(20_700, \strlen((string) json_encode($targeted)));
         $full = $validator->mcpCatalogPayload(true);
         self::assertArrayHasKey('audio', $full['rules']);
         self::assertArrayHasKey('examples', $full);
