@@ -25,7 +25,7 @@ Un artefact est un document JSON `artifacts/1` (vues SDUI de composants Concorde
 
 ## 2. Choisir les skills de conception (ce que tu construis)
 
-Toute interface visible : `design` d'abord (style inline, jetons, palettes de zone, checklist), puis UN archétype : `vitrine` (site, landing, récit), `jeu` (plein écran), `outil` (interface experte, filtres, formulaires), `dashboard` (KPI, graphiques), `experience` (art génératif, audio, caméra, IA). En plus selon le besoin : `multivue` (onglets, liste + détail, modal), `carte` (sonic-map).
+Toute interface visible : `design` d'abord (style inline, jetons, palettes de zone, checklist), puis UN archétype : `vitrine` (site, landing, récit), `jeu` (plein écran), `outil` (interface experte, filtres, formulaires), `dashboard` (KPI, graphiques), `experience` (art génératif, audio, caméra, IA). En plus selon le besoin : `multivue` (onglets, liste + détail, modal), `carte` (sonic-map), `directions` (identité visuelle forte : fiches prêtes à poser, import d'un `DESIGN.md` ou d'une charte).
 
 ## 3. Choisir les briques (les composants que tu utilises)
 

@@ -73,6 +73,65 @@ final class ArtifactSkillsTest extends TestCase
         self::assertNotNull($skills->byUri('skill://actions/modifier-artefact/SKILL.md'));
     }
 
+    /** Fiches de direction : toutes au sommaire, polices valides, palette de zone complète et lisible. */
+    public function testDirectionsAreCompleteAndReadable(): void
+    {
+        $files = self::skills()->byName('directions')['files'] ?? [];
+        preg_match_all('/^\| `([a-z-]+)` \|/m', $files['SKILL.md'], $m);
+        $ids = $m[1];
+        sort($ids);
+        $sheets = array_map(static fn (string $f): string => basename($f, '.md'), array_values(array_diff(array_keys($files), ['SKILL.md', 'references/importer-design-md.md'])));
+        self::assertGreaterThanOrEqual(12, \count($ids));
+        self::assertSame($ids, $sheets);
+
+        foreach ($ids as $id) {
+            $text = $files['references/'.$id.'.md'];
+            foreach (['À poser', 'Typographie', 'Forme', 'Motif signature', 'Mouvement', 'À éviter ici'] as $title) {
+                self::assertStringContainsString('## '.$title."\n", $text, $id);
+            }
+            self::assertSame(1, preg_match('/```json\n(.+)\n```/', $text, $json), $id);
+            $fonts = json_decode($json[1], true, 4, \JSON_THROW_ON_ERROR);
+            self::assertLessThanOrEqual(4, \count($fonts));
+            foreach ($fonts as $font) {
+                self::assertMatchesRegularExpression(ArtifactDocumentValidator::FONT_SPEC, $font, $id);
+                self::assertGreaterThan(1, substr_count($text, explode(':', $font)[0]), $id.' : police déclarée mais inutilisée');
+            }
+            preg_match_all('/(--sc-[a-z0-9-]+):([^;\n]+)/', (string) strstr($text, '```css'), $vars);
+            $v = array_combine($vars[1], $vars[2]);
+            self::assertStringContainsString('`page.background` : `'.$v['--sc-base'].'`', $text, $id);
+            foreach ([50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as $n) {
+                self::assertArrayHasKey('--sc-base-'.$n, $v, $id);
+            }
+            foreach (['bg', 'color', 'c', 'border-color'] as $n) {
+                self::assertArrayHasKey('--sc-input-'.$n, $v, $id);
+            }
+            self::assertGreaterThanOrEqual(7, self::contrast($v['--sc-base-content'], $v['--sc-base']), $id.' : texte');
+            self::assertGreaterThanOrEqual(4.5, self::contrast($v['--sc-input-color'], $v['--sc-input-bg']), $id.' : champ');
+            foreach (['primary' => 4.5, 'secondary' => 4.5, 'info' => 3, 'success' => 3, 'warning' => 3, 'danger' => 3] as $n => $min) {
+                self::assertGreaterThanOrEqual($min, self::contrast($v['--sc-'.$n], $v['--sc-base']), $id.' : '.$n);
+                self::assertGreaterThanOrEqual(4.5, self::contrast($v['--sc-'.$n.'-content'], $v['--sc-'.$n]), $id.' : texte sur '.$n);
+            }
+        }
+    }
+
+    /** Rapport de contraste WCAG de deux couleurs `#rrggbb`. */
+    private static function contrast(string $a, string $b): float
+    {
+        $lum = static function (string $hex): float {
+            self::assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $hex);
+            $l = 0.0;
+            foreach ([0.2126, 0.7152, 0.0722] as $i => $w) {
+                $u = hexdec(substr($hex, 1 + 2 * $i, 2)) / 255;
+                $l += $w * ($u <= 0.04045 ? $u / 12.92 : (($u + 0.055) / 1.055) ** 2.4);
+            }
+
+            return $l;
+        };
+        [$x, $y] = [$lum($a), $lum($b)];
+
+        return (max($x, $y) + 0.05) / (min($x, $y) + 0.05);
+    }
+
     public function testSkillsReferencedByThePilotExist(): void
     {
         $skills = self::skills();

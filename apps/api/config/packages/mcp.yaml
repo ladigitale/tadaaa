@@ -17,7 +17,7 @@ mcp:
           tester-artefact, publier-artefact, fichiers-assets, ressources, donnees-collecte, artefact-outil,
           direct-flux, corriger-erreurs (chacune en …/SKILL.md) ;
         - les skills de conception pour toute interface visible : skill://design/SKILL.md puis UN archétype
-          (vitrine, jeu, outil, dashboard, experience), et multivue ou carte si besoin ;
+          (vitrine, jeu, outil, dashboard, experience), et multivue, carte ou directions (identité, DESIGN.md) si besoin ;
         - une skill par famille de composants : skill://briques/<nom>/SKILL.md (donnees, listes, navigation, shader,
           audio, son, media, vision, ia, physique, 3d, 2d, procgen, monde, animation, appareil, salons, collecte,
           lieux, io, partage, dessin, graphiques…).

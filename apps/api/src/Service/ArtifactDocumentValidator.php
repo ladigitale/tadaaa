@@ -359,7 +359,7 @@ final class ArtifactDocumentValidator
 
     /** Règles longues, envoyées seulement sur demande (`rules`) quand on filtre. */
     /** Compétences de conception (config/artifacts/skills/<nom>/SKILL.md) listées dans le sommaire de l'atelier ; toute skill en fichier se demande aussi par rules=[…]. */
-    public const SKILLS = ['design', 'vitrine', 'jeu', 'outil', 'dashboard', 'experience', 'multivue', 'carte'];
+    public const SKILLS = ['design', 'vitrine', 'jeu', 'outil', 'dashboard', 'experience', 'multivue', 'carte', 'directions'];
     public const LONG_RULES = ['listes', 'a2ui', 'son', 'audio', 'media', 'physique', '3d', '2d', 'procgen', 'monde', 'monde2d', 'mobilier', 'animation', 'appareil', 'bluetooth', 'salons', 'laser', 'sql', 'impression3d', 'ia', 'collecte', 'apis', 'lieux', 'io', 'image'];
 
     /** Relecture la plus fréquente d'une source d'API (les réponses sont en cache 5 min côté serveur). */

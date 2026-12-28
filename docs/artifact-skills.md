@@ -20,7 +20,7 @@ Source unique : `App\Service\ArtifactSkills`.
 ## Familles
 
 - **pilote** : `skill://demarrer/SKILL.md` (+ `references/outils.md`, carte des outils par tâche) ;
-- **conception** (archétypes, aussi dans le sommaire de l'atelier) : `skill://design`, `vitrine`, `jeu`, `outil`, `dashboard`, `experience`, `multivue`, `carte` ;
+- **conception** (archétypes, aussi dans le sommaire de l'atelier) : `skill://design`, `vitrine`, `jeu`, `outil`, `dashboard`, `experience`, `multivue`, `carte`, `directions` (une fiche par direction dans `references/`, et l'import d'un `DESIGN.md`) ;
 - **actions** (ce que fait l'agent) : `skill://actions/<nom>` : `creer-artefact`, `modifier-artefact`, `tester-artefact`, `publier-artefact`, `fichiers-assets`, `ressources`, `donnees-collecte`, `artefact-outil`, `direct-flux`, `corriger-erreurs` ;
 - **briques** (familles de composants) : `skill://briques/<nom>`, générées à partir de `config/artifacts/skills/briques.json` : règles du catalogue (`rules`) + description de chaque composant des addons (`addons`, `components`). Toujours à jour du catalogue, sans texte à recopier.
 

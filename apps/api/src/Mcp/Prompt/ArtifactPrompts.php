@@ -30,7 +30,7 @@ final class ArtifactPrompts
             Crée un artefact Tadaaa : {$idee}
 
             1. Lis skill://demarrer/SKILL.md puis skill://actions/creer-artefact/SKILL.md (ou get_artifact_skill si tu ne lis pas les ressources).
-            2. Conception : skill://design/SKILL.md. {$arch} Ajoute multivue ou carte si besoin, et les briques des composants utilisés (skill://briques/<nom>/SKILL.md, presque toujours donnees).
+            2. Conception : skill://design/SKILL.md. {$arch} Ajoute multivue, carte ou directions (identité visuelle, DESIGN.md) si besoin, et les briques des composants utilisés (skill://briques/<nom>/SKILL.md, presque toujours donnees).
             3. get_artifact_catalog(components=[…], rules=[…], examples=false) pour le détail ; search_resources avant tout shader, modèle ou son ; find_icons pour les icônes.
             4. validate_artifact jusqu'à valid=true, publish_artifact en private, puis skill tester-artefact (simulate_store, render_artifact en 390×844 et 1280×800).
             5. Corrige par update_artifact (ops / edits), puis donne l'URL et une phrase sur ce que fait la page.
