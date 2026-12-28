@@ -24,6 +24,7 @@ metadata:
 ## 4. Écrire le document
 - Enveloppe : `{"schema": "artifacts/1", "title", "defaultView", "views": [{id, title, root: {nodes: […]}}], "data": {stores, transforms, sources}}` + selon besoin `page`, `icon`, `image`, `fonts`, `files`, `capabilities`, `io`, `persist`.
 - Texte fixe en `textContent` ; texte qui change par `sonic-value` sur un store ou une transform.
+- Page en plusieurs langues : `artifactPage.lang` = langue du navigateur (`fr`, `en`…), publié par le viewer. Un `sonic-jsonata` en tire un DataProvider de textes (`@file:mots.jsonata`), lu par `sonic-value` ; laisser le visiteur changer de langue et garder son choix (`data.persist`).
 - Gros réducteur, shader ou texte : `files` + `"@file:nom"` (lisible, retouchable par `edits`).
 - Binaires : assets à envoyer APRÈS la première publication (skill `fichiers-assets`) ; publier d'abord avec un repli.
 - Chaque nom de `dataProvider` / `target` relu contre les stores déclarés.

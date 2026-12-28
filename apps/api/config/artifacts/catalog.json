@@ -5327,6 +5327,22 @@
           "type": "string",
           "description": "DP du patch {modules:[{id,type,p:{potard:valeur}}], cables:[{from:\"id.sortie\",to:\"id.entrée\"}], playing, selected, macros:[{v,auto,midi,on:[{m,t,k,a,b,s,c}]}]} ; une entrée = un câble ; macros : voir sonic-modular-macros"
         },
+        "background": {
+          "type": "string",
+          "description": "titre montré sur l'écran verrouillé ; s'il est donné, le son continue page cachée ou écran éteint"
+        },
+        "background-play": {
+          "type": "string",
+          "description": "action envoyée au store rack par lecture et pause de l'écran verrouillé"
+        },
+        "background-next": {
+          "type": "string",
+          "description": "action envoyée au store rack par suivant de l'écran verrouillé"
+        },
+        "steady": {
+          "type": "boolean",
+          "description": "le son passe avant la réactivité : plus de réserve contre les craquements (50 ms, 120 ms au doigt) et calcul à 32 kHz sur écran tactile hors Apple ; vaut pour tout le son de la page, à lire avant le premier geste"
+        },
         "cast": {
           "type": "string",
           "description": "DP où publier le circuit d'image et les tensions (~20 fois par seconde), à donner au share d'un sonic-p2p pour un autre écran"
@@ -5362,6 +5378,10 @@
     {
       "name": "sonic-modular-macros",
       "props": {
+        "words": {
+          "type": "string",
+          "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
+        },
         "engine": {
           "type": "string",
           "description": "#id du sonic-modular"
@@ -5385,6 +5405,10 @@
     {
       "name": "sonic-modular-ports",
       "props": {
+        "words": {
+          "type": "string",
+          "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
+        },
         "engine": {
           "type": "string",
           "description": "#id du sonic-modular"
@@ -5412,6 +5436,10 @@
     {
       "name": "sonic-modular-rack",
       "props": {
+        "words": {
+          "type": "string",
+          "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
+        },
         "engine": {
           "type": "string",
           "description": "#id du sonic-modular (écrans, réglage en direct)"
@@ -5445,7 +5473,7 @@
         }
       },
       "addon": "audio",
-      "description": "Écran du synthé modulaire : calcule les modules d'image du rack (rayures, nuages, zoom, écho, couleur…), commandés par les mêmes tensions que le son, et affiche le module SCREEN ; à dimensionner en CSS"
+      "description": "Écran du synthé modulaire : calcule les modules d'image du rack (rayures, nuages, zoom, écho, couleur…), commandés par les mêmes tensions que le son, et affiche le module SCREEN ; à dimensionner en CSS. DP `<id>State` : {slow: true} une seule fois, quand l'appareil rame encore à la définition la plus basse (à relier à un sonic-notify)"
     },
     {
       "name": "sonic-morse",
@@ -9326,6 +9354,14 @@
         "history": {
           "type": "number"
         },
+        "latest": {
+          "type": "string",
+          "description": "Types d'action dont seule la dernière compte quand elle se répète avant son calcul, séparés par des virgules (ex. hasard)"
+        },
+        "pending": {
+          "type": "string",
+          "description": "DataProvider mis à { on: true } pendant le calcul d'une action de latest, puis { on: false } (bouton en attente)"
+        },
         "history-skip": {
           "type": "string",
           "description": "Types d'action hors de l'historique d'annulation, séparés par des virgules (ex. select)"
@@ -9797,6 +9833,18 @@
         },
         "running-key": {
           "type": "string"
+        },
+        "background": {
+          "type": "boolean",
+          "description": "continue page cachée ou écran éteint (mode interval)"
+        },
+        "patient": {
+          "type": "boolean",
+          "description": "longue attente (mode interval) : compte le temps écoulé hors pause ; une page mise en sommeil se rattrape au retour, une pause ne saute pas de tour"
+        },
+        "since": {
+          "type": "string",
+          "description": "avec patient : chaque changement de cette valeur repart de zéro ; si elle ne change pas après un tick, il est retenté au bout de 30 s"
         },
         "mode": {
           "type": "string"
