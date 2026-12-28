@@ -42,7 +42,7 @@ final class SuperAdminNotifier
     /** Proposition à valider dans un artefact du super admin lui-même (collecte `moderated`) : lien vers l'artefact. */
     public function proposal(User $owner, string $artifactTitle, string $slug): void
     {
-        $this->notify(NotificationEventType::ADMIN_REPORT, 'Proposition à valider', $artifactTitle.' — un visiteur a envoyé quelque chose', rtrim($this->artifactsUrl, '/').'/'.$slug, 'tada-proposal-'.$slug, $owner);
+        $this->notify(NotificationEventType::ADMIN_REPORT, 'Proposition à valider', $artifactTitle.' : ouvre la page avec ton compte pour voir l’envoi et le publier', rtrim($this->artifactsUrl, '/').'/'.$slug, 'tada-proposal-'.$slug, $owner);
     }
 
     public function accountRequested(User $user): void
