@@ -35,7 +35,19 @@ final class ArtifactDataService
         private readonly EntityManagerInterface $em,
         private readonly CacheItemPoolInterface $cache,
         private readonly ArtifactCollectionLive $live,
+        private readonly SuperAdminNotifier $notifier,
     ) {
+    }
+
+    /** @return array{id: string, data: array<string, mixed>, createdAt: string, updatedAt: string, pending?: true} */
+    private static function row(ArtifactRecord $r): array
+    {
+        return [
+            'id' => $r->getId()->toRfc4122(),
+            'data' => $r->getData(),
+            'createdAt' => $r->getCreatedAt()->format(\DateTimeInterface::ATOM),
+            'updatedAt' => $r->getUpdatedAt()->format(\DateTimeInterface::ATOM),
+        ] + ($r->isPending() ? ['pending' => true] : []);
     }
 
     /**
@@ -112,12 +124,7 @@ final class ArtifactDataService
         $ownerFilter = $collection->getScope() === ArtifactCollectionScope::PerUser ? $user : null;
 
         return ArtifactIntakeSchema::sortAndLimit(array_map(
-            static fn (ArtifactRecord $r): array => [
-                'id' => $r->getId()->toRfc4122(),
-                'data' => $r->getData(),
-                'createdAt' => $r->getCreatedAt()->format(\DateTimeInterface::ATOM),
-                'updatedAt' => $r->getUpdatedAt()->format(\DateTimeInterface::ATOM),
-            ],
+            self::row(...),
             $this->records->findForCollection($collection, $ownerFilter),
         ), $sort, $limit);
     }
@@ -131,16 +138,14 @@ final class ArtifactDataService
     public function readPublic(string $slug, string $collectionName, ?string $linkToken = null, ?string $readKey = null, ?User $user = null, ?string $sort = null, ?int $limit = null): array
     {
         $collection = $this->requirePublicReadable($slug, $collectionName, $linkToken, $readKey, $user);
+        $rows = $this->records->findForCollection($collection, null);
+        // Envois en attente de validation : pour les éditeurs du jeu seulement (ni public, ni lien secret, ni lecteur).
+        $role = $user !== null ? $this->access->getRole($user, $collection->getArtifact()->getDataset()) : null;
+        if ($role === null || !$role->canWrite()) {
+            $rows = array_values(array_filter($rows, static fn (ArtifactRecord $r): bool => !$r->isPending()));
+        }
 
-        return ArtifactIntakeSchema::sortAndLimit(array_map(
-            static fn (ArtifactRecord $r): array => [
-                'id' => $r->getId()->toRfc4122(),
-                'data' => $r->getData(),
-                'createdAt' => $r->getCreatedAt()->format(\DateTimeInterface::ATOM),
-                'updatedAt' => $r->getUpdatedAt()->format(\DateTimeInterface::ATOM),
-            ],
-            $this->records->findForCollection($collection, null),
-        ), $sort, $limit);
+        return ArtifactIntakeSchema::sortAndLimit(array_map(self::row(...), $rows), $sort, $limit);
     }
 
     /**
@@ -179,8 +184,13 @@ final class ArtifactDataService
      */
     private function publishLive(ArtifactCollection $collection, array $upserted, array $removed = []): void
     {
-        if ($collection->getScope() !== ArtifactCollectionScope::PerUser) {
-            $this->live->publish($collection, $upserted, $removed);
+        if ($collection->getScope() === ArtifactCollectionScope::PerUser) {
+            return;
+        }
+        // Le topic est lu par tous les visiteurs : un envoi en attente n'y passe jamais.
+        $shown = array_values(array_filter($upserted, static fn (ArtifactRecord $r): bool => !$r->isPending()));
+        if ($shown !== [] || $removed !== []) {
+            $this->live->publish($collection, $shown, $removed);
         }
     }
 
@@ -236,6 +246,24 @@ final class ArtifactDataService
             }
             $item->set(1)->expiresAfter($interval);
             $this->cache->save($item);
+        }
+
+        // Collecte validée : l'envoi attend un éditeur du jeu, prévenu au plus une fois par heure. Trop d'envois en
+        // attente : refus, plutôt que d'évincer une proposition que personne n'a encore lue.
+        if ($schema['moderated'] ?? false) {
+            if ($this->records->countPending($collection) >= $max) {
+                throw new AccessDeniedHttpException('Trop de propositions en attente, réessayez plus tard.');
+            }
+            $record = (new ArtifactRecord($collection, $result['data'], null))->setPending(true);
+            $this->em->persist($record);
+            $this->em->flush();
+            $told = $this->cache->getItem('intake_told_'.$collection->getId()->toBase32());
+            if (!$told->isHit()) {
+                $this->cache->save($told->set(1)->expiresAfter(3600));
+                $this->notifier->proposal($artifact->getCreatedBy(), $artifact->getTitle(), $artifact->getSlug());
+            }
+
+            return ['id' => $record->getId()->toRfc4122()];
         }
 
         $keep = ArtifactIntakeSchema::parseKeep($schema['unique']['keep'] ?? 'last', $schema['fields']);
@@ -386,7 +414,11 @@ final class ArtifactDataService
                     : 0,
                 'requireCode' => (bool) ($schema['requireCode'] ?? false),
                 'minInterval' => $schema['minInterval'],
+                'moderated' => (bool) ($schema['moderated'] ?? false),
             ];
+            if ($canWrite && ($schema['moderated'] ?? false)) {
+                $row['intake']['pending'] = $this->records->countPending($collection);
+            }
             if ($canWrite && $open && $collection->getIntakeCode() !== null) {
                 $row['intake']['code'] = $collection->getIntakeCode();
             }
@@ -466,6 +498,25 @@ final class ArtifactDataService
             'id' => $record->getId()->toRfc4122(),
             'data' => $record->getData(),
         ];
+    }
+
+    /**
+     * Valide un envoi en attente (collecte `moderated`) : il devient visible de tous.
+     *
+     * @return array{id: string, data: array<string, mixed>}
+     */
+    public function approveRecord(User $user, string $idOrSlug, string $collectionName, string $recordId): array
+    {
+        $artifact = $this->resolveArtifact($idOrSlug);
+        $this->access->assertCanWrite($user, $artifact->getDataset());
+        $record = $this->requireRecord($collection = $this->requireCollection($artifact, $collectionName), $recordId);
+        if ($record->isPending()) {
+            $record->setPending(false);
+            $this->em->flush();
+            $this->publishLive($collection, [$record]);
+        }
+
+        return ['id' => $record->getId()->toRfc4122(), 'data' => $record->getData()];
     }
 
     public function deleteRecord(User $user, string $idOrSlug, string $collectionName, string $recordId): void

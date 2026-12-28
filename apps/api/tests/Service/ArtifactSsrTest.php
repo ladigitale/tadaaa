@@ -119,4 +119,14 @@ final class ArtifactSsrTest extends TestCase
         rmdir($dir.'/dist');
         rmdir($dir);
     }
+
+    public function testPageLangOnlyWhenTheDocumentReadsIt(): void
+    {
+        $doc = ['views' => [['root' => ['nodes' => [['attributes' => ['formDataProvider' => 'artifactPage']]]]]]];
+        self::assertSame('en', ArtifactSsr::pageLang($doc, 'en-US,en;q=0.9,fr;q=0.8'));
+        self::assertSame('fr', ArtifactSsr::pageLang($doc, 'fr'));
+        self::assertNull(ArtifactSsr::pageLang($doc, null));
+        self::assertNull(ArtifactSsr::pageLang($doc, '*'));
+        self::assertNull(ArtifactSsr::pageLang(['views' => []], 'en'));
+    }
 }

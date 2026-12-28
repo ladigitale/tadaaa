@@ -33,10 +33,23 @@ final class ArtifactSsr
     ) {
     }
 
-    /** HTML de la vue par défaut de `document` (déjà résolu pour le public), ou null. */
-    public function render(string $slug, mixed $document): ?string
+    /**
+     * Langue dans laquelle rendre la page : la première demandée par le navigateur, en deux lettres, quand le document
+     * lit `artifactPage` (langue du lecteur) ; null sinon (un seul rendu pour tous).
+     */
+    public static function pageLang(mixed $document, ?string $accept): ?string
     {
-        $out = $this->cached($slug, ['document' => $document]);
+        if ($accept === null || !preg_match('/^\s*([a-z]{2})(?![a-z])/i', $accept, $m)) {
+            return null;
+        }
+
+        return str_contains((string) json_encode($document), '"artifactPage"') ? strtolower($m[1]) : null;
+    }
+
+    /** HTML de la vue par défaut de `document` (déjà résolu pour le public), ou null. */
+    public function render(string $slug, mixed $document, ?string $lang = null): ?string
+    {
+        $out = $this->cached($slug, ['document' => $document] + ($lang !== null ? ['lang' => $lang] : []));
 
         return \is_string($out['html'] ?? null) ? $out['html'] : null;
     }
@@ -45,9 +58,9 @@ final class ArtifactSsr
      * Balises <head> des polices de `document` (`fontHead` du module : feuilles Google Fonts, préchargement des
      * `fontFiles`), données même quand la vue n'est pas rendue ; même entrée en cache que `render`. Vide si rien.
      */
-    public function fontHead(string $slug, mixed $document): string
+    public function fontHead(string $slug, mixed $document, ?string $lang = null): string
     {
-        $out = $this->cached($slug, ['document' => $document]);
+        $out = $this->cached($slug, ['document' => $document] + ($lang !== null ? ['lang' => $lang] : []));
 
         return \is_string($out['head'] ?? null) ? $out['head'] : '';
     }
@@ -58,9 +71,9 @@ final class ArtifactSsr
      *
      * @return ?array{bg: string, ink: string}
      */
-    public function palette(string $slug, mixed $document): ?array
+    public function palette(string $slug, mixed $document, ?string $lang = null): ?array
     {
-        $p = $this->cached($slug, ['document' => $document])['palette'] ?? null;
+        $p = $this->cached($slug, ['document' => $document] + ($lang !== null ? ['lang' => $lang] : []))['palette'] ?? null;
 
         return \is_array($p) && \is_string($p['bg'] ?? null) && \is_string($p['ink'] ?? null) ? ['bg' => $p['bg'], 'ink' => $p['ink']] : null;
     }

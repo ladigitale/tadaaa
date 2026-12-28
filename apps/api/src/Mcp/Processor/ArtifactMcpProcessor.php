@@ -754,6 +754,18 @@ final class ArtifactMcpProcessor implements ProcessorInterface
         if ($tool->slug === '' || $tool->collection === '') {
             throw new BadRequestHttpException('slug et collection requis.');
         }
+        $action = $this->emptyToNull($tool->action);
+        if ($action !== null) {
+            if (!\in_array($action, ['approve', 'delete'], true) || $this->emptyToNull($tool->recordId) === null) {
+                throw new BadRequestHttpException('action : approve | delete, avec recordId.');
+            }
+            if ($action === 'approve') {
+                return ['action' => 'approved', 'record' => $this->data->approveRecord($user, $tool->slug, $tool->collection, (string) $tool->recordId)];
+            }
+            $this->data->deleteRecord($user, $tool->slug, $tool->collection, (string) $tool->recordId);
+
+            return ['action' => 'deleted', 'recordId' => $tool->recordId];
+        }
         if (!\is_array($tool->data)) {
             throw new BadRequestHttpException('data requis (objet JSON).');
         }

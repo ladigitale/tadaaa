@@ -39,6 +39,12 @@ final class SuperAdminNotifier
         $this->notify(NotificationEventType::ADMIN_REPORT, $title, $body, rtrim($this->artifactsUrl, '/').'/admin/moderation', 'tada-admin-report');
     }
 
+    /** Proposition à valider dans un artefact du super admin lui-même (collecte `moderated`) : lien vers l'artefact. */
+    public function proposal(User $owner, string $artifactTitle, string $slug): void
+    {
+        $this->notify(NotificationEventType::ADMIN_REPORT, 'Proposition à valider', $artifactTitle.' — un visiteur a envoyé quelque chose', rtrim($this->artifactsUrl, '/').'/'.$slug, 'tada-proposal-'.$slug, $owner);
+    }
+
     public function accountRequested(User $user): void
     {
         $this->notify(NotificationEventType::ADMIN_ACCOUNT_REQUEST, 'Demande de compte', $user->getEmail().' attend la confirmation de son email.', rtrim($this->appUrl, '/').'/account', 'tada-admin-account');
@@ -63,11 +69,11 @@ final class SuperAdminNotifier
         return $out;
     }
 
-    private function notify(string $type, string $title, string $body, string $url, string $tag): void
+    private function notify(string $type, string $title, string $body, string $url, string $tag, ?User $only = null): void
     {
         try {
             foreach ($this->superAdmins() as $admin) {
-                if (!$this->prefs->isEnabled($admin, $type)) {
+                if (($only !== null && !$only->getId()->equals($admin->getId())) || !$this->prefs->isEnabled($admin, $type)) {
                     continue;
                 }
                 // Le service worker de l'app n'ouvre que ses propres chemins : URL absolue dans `href`, chemin dans `url`.

@@ -3,7 +3,7 @@
  * Rendu serveur de la vue par défaut d'un artefact (page d'artefact, ArtifactSsr) avec le module construit
  * par le viewer (ladigitale/artifacts, `dist/ssr/ssr.mjs`, src/ssr/entry.ts) : HTML Declarative Shadow DOM.
  *
- * Entrée (stdin) : {document} (page d'artefact), {app: {path, account, records, cards, apiBase}} (page de l'app :
+ * Entrée (stdin) : {document, lang?} (page d'artefact, langue du lecteur), {app: {path, account, records, cards, apiBase}} (page de l'app :
  * accueil, démarrer, admin, compte) ou {loader: true} (attente du viewer). Sortie JSON : {html, view, head?, palette?} | {html, head}
  * (app) | {html} (attente) | {skipped, head?, palette?} | {error} ; `head` d'un document : ses polices (ArtifactPageShell::fontTags).
  */
@@ -25,7 +25,7 @@ try {
       if (typeof ssr.renderApp === "function") write(await ssr.renderApp(req.app));
       else write(req.app.path === "/" && typeof ssr.renderHome === "function" ? await ssr.renderHome(req.app) : {skipped: "route"});
     }
-    else write(await ssr.renderArtifact(req.document));
+    else write(await ssr.renderArtifact(req.document, {lang: req.lang}));
   }
 } catch (e) {
   write({error: String(e?.message ?? e).split("\n")[0].slice(0, 300)});

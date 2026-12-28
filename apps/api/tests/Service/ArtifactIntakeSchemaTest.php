@@ -122,4 +122,27 @@ final class ArtifactIntakeSchemaTest extends TestCase
         self::assertSame(['d', 'c', 'b', 'a'], $ids(ArtifactIntakeSchema::sortAndLimit($rows, '-createdAt', null)));
         self::assertSame(['a', 'b', 'c', 'd'], $ids(ArtifactIntakeSchema::sortAndLimit($rows, 'inconnu;drop', null)), 'tri invalide ignoré');
     }
+
+    public function testLongTextFieldIsBoundedAndUnique(): void
+    {
+        $decl = ['fields' => ['nom' => ['type' => 'string', 'max' => 60], 'p' => ['type' => 'text', 'max' => 30000, 'required' => true]], 'moderated' => true, 'permanent' => true];
+        self::assertSame([], ArtifactIntakeSchema::validateDeclaration($decl));
+        $n = ArtifactIntakeSchema::normalize($decl);
+        self::assertTrue($n['moderated']);
+        $long = str_repeat('1_vco_freq*2~', 2000);
+        $ok = ArtifactIntakeSchema::validateRecord($n['fields'], ['nom' => 'Été', 'p' => $long]);
+        self::assertSame([], $ok['errors']);
+        self::assertSame($long, $ok['data']['p']);
+        self::assertNotSame([], ArtifactIntakeSchema::validateRecord($n['fields'], ['p' => str_repeat('a', 30001)])['errors']);
+        self::assertNotSame([], ArtifactIntakeSchema::validateRecord($n['fields'], ['p' => '<b>x</b>'])['errors']);
+        self::assertCount(1, ArtifactIntakeSchema::validateDeclaration(['fields' => ['a' => ['type' => 'text', 'max' => 40000]]]));
+        self::assertCount(1, ArtifactIntakeSchema::validateDeclaration(['fields' => ['a' => ['type' => 'text', 'max' => 10], 'b' => ['type' => 'text', 'max' => 10]]]));
+    }
+
+    public function testModeratedExcludesUnique(): void
+    {
+        $errors = ArtifactIntakeSchema::validateDeclaration(['fields' => ['nom' => ['type' => 'string', 'max' => 20]], 'moderated' => true, 'unique' => ['field' => 'nom']]);
+        self::assertCount(1, $errors);
+        self::assertFalse(ArtifactIntakeSchema::normalize($this->decl())['moderated']);
+    }
 }

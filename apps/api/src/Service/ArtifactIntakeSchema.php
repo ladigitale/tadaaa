@@ -13,12 +13,14 @@ namespace App\Service;
  *     "fields": {
  *       "name":  {"type": "string",  "max": 20, "required": true},
  *       "score": {"type": "integer", "min": 0, "max": 100000, "required": true},
- *       "level": {"type": "enum",    "values": ["facile", "moyen", "difficile"]}
+ *       "level": {"type": "enum",    "values": ["facile", "moyen", "difficile"]},
+ *       "patch": {"type": "text",    "max": 32768}   // long texte (réglage, code, dessin) : un seul par collecte
  *     },
  *     "maxRecords": 40,       // par session ouverte (plafond dur HARD_MAX_RECORDS)
  *     "minInterval": 0,       // s entre deux envois d’une même IP (0 = off ; éviter en classe : IP partagée)
  *     "requireCode": false,   // code à 4 chiffres généré à l'ouverture
  *     "permanent": false,     // true : toujours ouverte (pas de session) ; garde au plus maxRecords (évince le pire, ou le plus ancien) ; minInterval 3 s par défaut
+ *     "moderated": false,     // true : chaque envoi attend la validation d’un éditeur du jeu (invisible du public d’ici là) ; maxRecords = envois en attente
  *     "unique": {"field": "name", "keep": "max:score"}   // un seul record par valeur de `field` : keep = max:<champ> | min:<champ> | last
  *   }
  */
@@ -26,6 +28,7 @@ final class ArtifactIntakeSchema
 {
     public const MAX_FIELDS = 16;
     public const MAX_STRING = 200;
+    public const MAX_TEXT = 32768;
     public const HARD_MAX_RECORDS = 500;
     public const DEFAULT_MAX_RECORDS = 50;
     public const DEFAULT_MIN_INTERVAL = 0;
@@ -33,7 +36,7 @@ final class ArtifactIntakeSchema
     public const MAX_PAYLOAD_BYTES = 2048;
     public const PERMANENT_MIN_INTERVAL = 3;
 
-    private const TYPES = ['string', 'integer', 'number', 'boolean', 'enum'];
+    private const TYPES = ['string', 'text', 'integer', 'number', 'boolean', 'enum'];
     private const FIELD_NAME = '/^[a-zA-Z][a-zA-Z0-9_]{0,31}$/';
 
     /**
@@ -54,6 +57,9 @@ final class ArtifactIntakeSchema
         if (\count($fields) > self::MAX_FIELDS) {
             $errors[] = 'intake.fields : '.self::MAX_FIELDS.' champs maximum.';
         }
+        if (\count(array_filter($fields, static fn (mixed $f): bool => \is_array($f) && ($f['type'] ?? null) === 'text')) > 1) {
+            $errors[] = 'intake.fields : un seul champ de type text.';
+        }
         foreach ($fields as $name => $def) {
             $p = 'intake.fields.'.$name;
             if (!\is_string($name) || !preg_match(self::FIELD_NAME, $name)) {
@@ -65,10 +71,11 @@ final class ArtifactIntakeSchema
                 continue;
             }
             $type = $def['type'];
-            if ($type === 'string') {
+            if ($type === 'string' || $type === 'text') {
                 $max = $def['max'] ?? null;
-                if (!\is_int($max) || $max < 1 || $max > self::MAX_STRING) {
-                    $errors[] = $p.'.max requis (1…'.self::MAX_STRING.').';
+                $limit = $type === 'text' ? self::MAX_TEXT : self::MAX_STRING;
+                if (!\is_int($max) || $max < 1 || $max > $limit) {
+                    $errors[] = $p.'.max requis (1…'.$limit.').';
                 }
             }
             if ($type === 'integer' || $type === 'number') {
@@ -114,6 +121,14 @@ final class ArtifactIntakeSchema
                 $errors[] = 'intake.permanent est incompatible avec requireCode.';
             }
         }
+        if (isset($intake['moderated'])) {
+            if (!\is_bool($intake['moderated'])) {
+                $errors[] = 'intake.moderated doit être un booléen.';
+            } elseif ($intake['moderated'] && isset($intake['unique'])) {
+                // Un visiteur remplacerait un envoi déjà validé.
+                $errors[] = 'intake.moderated est incompatible avec unique.';
+            }
+        }
         if (isset($intake['unique'])) {
             $u = $intake['unique'];
             if (!\is_array($u) || !\is_string($u['field'] ?? null) || !isset($fields[$u['field']]) || ($fields[$u['field']]['type'] ?? null) !== 'string') {
@@ -129,7 +144,7 @@ final class ArtifactIntakeSchema
     /**
      * Normalise une déclaration valide (valeurs par défaut appliquées).
      *
-     * @return array{fields: array<string, array<string, mixed>>, maxRecords: int, minInterval: int, requireCode: bool, permanent: bool, unique: array{field: string, keep: string}|null}
+     * @return array{fields: array<string, array<string, mixed>>, maxRecords: int, minInterval: int, requireCode: bool, permanent: bool, moderated: bool, unique: array{field: string, keep: string}|null}
      */
     public static function normalize(array $intake): array
     {
@@ -156,6 +171,7 @@ final class ArtifactIntakeSchema
             'minInterval' => (int) ($intake['minInterval'] ?? ($permanent ? self::PERMANENT_MIN_INTERVAL : self::DEFAULT_MIN_INTERVAL)),
             'requireCode' => (bool) ($intake['requireCode'] ?? false),
             'permanent' => $permanent,
+            'moderated' => (bool) ($intake['moderated'] ?? false),
             'unique' => $unique,
         ];
     }
@@ -264,8 +280,12 @@ final class ArtifactIntakeSchema
         if (!\is_array($data) || ($data !== [] && array_is_list($data))) {
             return ['data' => [], 'errors' => ['data doit être un objet.']];
         }
-        $encoded = json_encode($data);
-        if ($encoded === false || \strlen($encoded) > self::MAX_PAYLOAD_BYTES) {
+        $text = 0;
+        foreach ($fields as $def) {
+            $text += $def['type'] === 'text' ? (int) $def['max'] : 0;
+        }
+        $encoded = json_encode($data, $text > 0 ? \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES : 0);
+        if ($encoded === false || \strlen($encoded) > self::MAX_PAYLOAD_BYTES + 4 * $text) {
             return ['data' => [], 'errors' => ['Envoi trop volumineux.']];
         }
         $errors = [];
@@ -286,6 +306,7 @@ final class ArtifactIntakeSchema
             $v = $data[$name];
             switch ($def['type']) {
                 case 'string':
+                case 'text':
                     if (!\is_string($v)) {
                         $errors[] = $name.' : texte attendu.';
                         break;
