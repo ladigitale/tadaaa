@@ -30,6 +30,10 @@ class ArtifactRecord
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $createdBy = null;
 
+    /** Envoi d'une collecte `moderated` pas encore validé : montré aux seuls éditeurs du jeu. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $pending = false;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -68,6 +72,18 @@ class ArtifactRecord
     {
         $this->data = $data;
         $this->updatedAt = new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->pending;
+    }
+
+    public function setPending(bool $pending): static
+    {
+        $this->pending = $pending;
 
         return $this;
     }

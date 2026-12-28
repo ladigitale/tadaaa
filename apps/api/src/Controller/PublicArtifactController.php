@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Service\ArtifactAppIcon;
 use App\Service\ArtifactDataService;
 use App\Service\ArtifactPageImage;
+use App\Service\ArtifactIntakeSchema;
 use App\Service\ArtifactSsr;
 use App\Service\ArtifactPageShell;
 use App\Service\ArtifactService;
@@ -107,7 +108,8 @@ final class PublicArtifactController extends AbstractController
             $retry = max(1, $limit->getRetryAfter()->getTimestamp() - time());
             throw new TooManyRequestsHttpException($retry, 'Trop d’envois, réessayez dans quelques secondes.');
         }
-        if (\strlen($request->getContent()) > 4096) {
+        // Un champ `text` (long) peut dépasser le format court : la limite exacte vient ensuite du schéma.
+        if (\strlen($request->getContent()) > 4096 + 4 * ArtifactIntakeSchema::MAX_TEXT) {
             return $this->json(['error' => 'Envoi trop volumineux.'], Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
         }
         /** @var mixed $body */
@@ -411,6 +413,7 @@ final class PublicArtifactController extends AbstractController
         }
         $this->consumeRate($request);
         $k = $request->query->getString('k') ?: null;
+        $lang = null;
         try {
             // Jamais de lecture authentifiée ici : la page est la même pour tous (cache partagé possible).
             $body = $this->artifacts->publicRead($slug, $k, null, false, $request->getSchemeAndHttpHost())['body'];
@@ -423,6 +426,8 @@ final class PublicArtifactController extends AbstractController
             $description = trim((string) ($body['description'] ?? ''));
             $description = mb_strlen($description) > 300 ? rtrim(mb_substr($description, 0, 299)).'…' : $description;
             $document = $body['document'] ?? null;
+            // Page en plusieurs langues (`artifactPage.lang`) : rendue dans celle du navigateur.
+            $lang = ArtifactSsr::pageLang($document, $request->headers->get('Accept-Language'));
             $image = ArtifactPageImage::fromDocument($document);
             $tags = array_column(\is_array($body['tags'] ?? null) ? $body['tags'] : [], 'name');
             $html = ArtifactPageShell::render($index, [
@@ -438,15 +443,15 @@ final class PublicArtifactController extends AbstractController
                 'indexable' => ($body['visibility'] ?? '') === 'public' && $k === null,
                 // Fond de la page servie : la palette du cadre du viewer (fond de page ou du conteneur de page), jamais
                 // une carte intérieure ni le fond de l'icône, qui peindraient en sombre une page au thème clair.
-                'colors' => $this->ssr?->palette($slug, $document) ?? ArtifactPageShell::pageBackground($document),
+                'colors' => $this->ssr?->palette($slug, $document, $lang) ?? ArtifactPageShell::pageBackground($document),
                 'updatedAt' => \is_string($body['updatedAt'] ?? null) ? $body['updatedAt'] : null,
                 'siteUrl' => $this->siteUrl($slug),
                 'type' => \in_array('Jeu', $tags, true) ? 'VideoGame' : 'CreativeWork',
                 // Vue par défaut rendue sur le serveur (première image avant le viewer), en cache par document.
-                'ssr' => $ssr = $this->ssr?->render($slug, $document),
+                'ssr' => $ssr = $this->ssr?->render($slug, $document, $lang),
                 'loader' => $ssr === null ? $this->ssr?->loader() : null,
                 // Polices du document dans <head> (même entrée en cache que le rendu) : pas de saut de typographie.
-                'fonts' => $this->ssr?->fontHead($slug, $document),
+                'fonts' => $this->ssr?->fontHead($slug, $document, $lang),
                 'data' => $this->inlineData($slug, $k, $body),
             ]);
         } elseif (($loader = $this->ssr?->loader()) !== null) {
@@ -457,6 +462,9 @@ final class PublicArtifactController extends AbstractController
         $response->headers->set('Content-Type', 'text/html; charset=utf-8');
         // Coquille du viewer : toujours revalidée (les bundles changent à chaque déploiement), 304 sans corps.
         $response->headers->set('Cache-Control', 'no-cache');
+        if ($lang !== null) {
+            $response->setVary('Accept-Language', false);
+        }
         $response->setEtag(sha1($html));
         $response->isNotModified($request);
 

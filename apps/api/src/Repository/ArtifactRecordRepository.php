@@ -55,6 +55,12 @@ class ArtifactRecordRepository extends ServiceEntityRepository
         return $this->count(['collection' => $collection]);
     }
 
+    /** Envois d'une collecte validée qui attendent une décision. */
+    public function countPending(ArtifactCollection $collection): int
+    {
+        return $this->count(['collection' => $collection, 'pending' => true]);
+    }
+
     public function deleteForCollection(ArtifactCollection $collection): int
     {
         return (int) $this->createQueryBuilder('r')

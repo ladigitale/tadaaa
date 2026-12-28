@@ -811,10 +811,14 @@
         },
         "out-data-provider": {
           "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "description": "wav : prise convertie en WAV 16 bits (logiciels de musique) ; absent : format du navigateur (webm, m4a)"
         }
       },
       "addon": "audio",
-      "description": "Enregistreur audio : source #mic (défaut), #id ou master ; DP control {recording, target} ; chaque prise (SonicMediaRef {url, mime, durS, size}) écrite dans control.target ou take-provider, rejouable par sonic-sampler {\"ref\": \"chemin\"} ; état {status, recording, elapsedS, last, takes}"
+      "description": "Enregistreur audio : source #mic (défaut), #id ou master ; DP control {recording, target, maxS?} ; chaque prise (SonicMediaRef {url, mime, durS, size}) écrite dans control.target ou take-provider, rejouable par sonic-sampler {\"ref\": \"chemin\"} ; état {status, recording, elapsedS, last, takes}"
     },
     {
       "name": "sonic-audio-unlock",
@@ -4884,10 +4888,14 @@
         },
         "out-data-provider": {
           "type": "string"
+        },
+        "container": {
+          "type": "string",
+          "description": "mp4 : ce format quand le navigateur sait l'écrire, sinon webm"
         }
       },
       "addon": "media",
-      "description": "Export vidéo (webm/mp4) : video-source #id (shader, caméra, vidéo) + audio-source master|#id|none ; DP control {recording} ; prise SonicMediaRef {url, mime, durS, size, width, height} dans take-provider et l'état last"
+      "description": "Export vidéo (webm/mp4) : video-source #id (shader, caméra, vidéo, écran du synthé modulaire) + audio-source master|#id|none ; DP control {recording, maxS?, width?, height?} (taille tenue pendant la prise, pour sonic-modular-screen) ; container=\"mp4\" : MP4 si le navigateur sait l'écrire, sinon webm ; prise SonicMediaRef {url, mime, durS, size, width, height} dans take-provider et l'état last"
     },
     {
       "name": "sonic-media-start",
@@ -5473,7 +5481,7 @@
         }
       },
       "addon": "audio",
-      "description": "Écran du synthé modulaire : calcule les modules d'image du rack (rayures, nuages, zoom, écho, couleur…), commandés par les mêmes tensions que le son, et affiche le module SCREEN ; à dimensionner en CSS. DP `<id>State` : {slow: true} une seule fois, quand l'appareil rame encore à la définition la plus basse (à relier à un sonic-notify)"
+      "description": "Écran du synthé modulaire : calcule les modules d'image du rack (rayures, nuages, zoom, écho, couleur…), commandés par les mêmes tensions que le son, et affiche le module SCREEN ; à dimensionner en CSS. DP `<id>State` : {slow: true} une seule fois, quand l'appareil rame encore à la définition la plus basse (à relier à un sonic-notify) Source d'images (#id) pour sonic-media-recorder (vidéo de la performance) et sonic-shader."
     },
     {
       "name": "sonic-morse",

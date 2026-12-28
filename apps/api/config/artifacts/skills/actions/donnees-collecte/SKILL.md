@@ -17,6 +17,7 @@ Règle complète du document : brique `collecte` (et `lieux` pour des données g
 ## Ouvrir, fermer
 - Fermée par défaut. `open_artifact_intake(slug, collection, minutes ≤ 1440, maxRecords?)` → état, `code` si `requireCode`, `readToken`.
 - `intake.permanent: true` dans le document : toujours ouverte (garde au plus `maxRecords`).
+- `intake.moderated: true` (+ `publicRead: true`) : proposition publiée après validation. Valider : dans la page (`artifactPage.editor`, élément `{id, op: "approve" | "delete", record}` dans la file du sink) ou `write_artifact_data(slug, collection, recordId, action: "approve" | "delete")`.
 - `close_artifact_intake(slug, collection, purge?, rotateReadToken?)` : `purge: true` efface tout (confirmer avec l'utilisateur).
 - Lien de lecture secret : ajouter `&rk=<readToken>` à l'URL de l'artefact.
 

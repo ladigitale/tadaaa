@@ -239,6 +239,16 @@ final class ArtifactController extends AbstractController
         return $this->json($this->artifactData->updateRecord($user, $id, $name, $recordId, $data));
     }
 
+    /** Valide un envoi en attente d'une collecte `moderated`. */
+    #[Route('/{id}/collections/{name}/records/{recordId}/approve', name: 'api_artifacts_records_approve', methods: ['POST'], requirements: ['name' => '[a-z][a-z0-9_]{0,63}'])]
+    public function approveRecord(string $id, string $name, string $recordId): JsonResponse
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        return $this->json($this->artifactData->approveRecord($user, $id, $name, $recordId));
+    }
+
     #[Route('/{id}/collections/{name}/records/{recordId}', name: 'api_artifacts_records_delete', methods: ['DELETE'], requirements: ['name' => '[a-z][a-z0-9_]{0,63}'])]
     public function deleteRecord(string $id, string $name, string $recordId): JsonResponse
     {
