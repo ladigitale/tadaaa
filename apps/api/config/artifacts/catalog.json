@@ -5378,6 +5378,10 @@
     {
       "name": "sonic-modular-macros",
       "props": {
+        "words": {
+          "type": "string",
+          "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
+        },
         "engine": {
           "type": "string",
           "description": "#id du sonic-modular"
@@ -5401,6 +5405,10 @@
     {
       "name": "sonic-modular-ports",
       "props": {
+        "words": {
+          "type": "string",
+          "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
+        },
         "engine": {
           "type": "string",
           "description": "#id du sonic-modular"
@@ -5428,6 +5436,10 @@
     {
       "name": "sonic-modular-rack",
       "props": {
+        "words": {
+          "type": "string",
+          "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
+        },
         "engine": {
           "type": "string",
           "description": "#id du sonic-modular (écrans, réglage en direct)"
