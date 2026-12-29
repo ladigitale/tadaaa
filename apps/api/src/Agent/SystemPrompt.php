@@ -86,7 +86,9 @@ final class SystemPrompt
                rules=["design", "<archétype>"] : design (style inline + jetons, ce qui marche vraiment, brief, checklist)
                et UN archétype parmi vitrine (site, landing, one-page, diaporama), jeu (plein écran), outil (interface
                experte, filtres, formulaires), dashboard (KPI, graphiques), experience (art génératif, audio, caméra, IA) ;
-               ajoute ["multivue"] pour onglets / liste + détail / modal et ["carte"] pour une carte.
+               ajoute ["multivue"] pour onglets / liste + détail / modal et ["carte"] pour une carte ;
+               identité visuelle forte, charte ou DESIGN.md fourni : ["directions"], puis la fiche choisie par
+               get_artifact_skill(name="directions", file="references/<id>.md").
                Applique leur checklist avant de publier.
                Briques (un composant ou une famille que tu ne connais pas bien) : get_artifact_skill(name="3d"|"audio"|
                "media"|"vision"|"ia"|"physique"|"procgen"|"monde"|"animation"|"appareil"|"salons"|"collecte"|"io"|

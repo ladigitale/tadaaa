@@ -44,7 +44,7 @@ Tout choix (segment, filtre, onglet sans modal, réglage, tri, liste de communes
 1. Qui, sur quel écran (téléphone d'abord ?), pour quelle tâche (découvrir, jouer, comparer, saisir, surveiller, ressentir) ?
 2. L'objet principal (scène, liste, chiffres, carte, formulaire, visuel) : il prend la place, le reste l'entoure.
 3. Archétype (§3) et stratégie de thème (§1 : suivre ou palette d'auteur).
-4. Direction en 3 mots concrets (ex. « papier, encre, serif », « néon, nuit, mono », « clinique, dense, calme ») → police, palette, arrondis, densité.
+4. Direction en 3 mots concrets (ex. « papier, encre, serif », « néon, nuit, mono », « clinique, dense, calme ») → police, palette, arrondis, densité. Palette d'auteur : pars d'une fiche de la skill `directions` ; charte ou `DESIGN.md` fourni : son import y est décrit.
 5. Mouvement : aucun / discret / signature (un seul moment fort, pas dix).
 Ne pose une question que si l'objet principal ou le public est inconnu.
 

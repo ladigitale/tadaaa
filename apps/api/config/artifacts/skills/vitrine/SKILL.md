@@ -43,12 +43,8 @@ Choisis UN modèle :
 - Une vue par chapitre (`views[]`, `hidden:true` sauf la première si tu ne veux pas d'onglets) ; boutons « Suivant / Précédent » = `sonic-button href="#chapitre-2"`.
 - Diaporama dans une seule vue : store `deck` `{i:0,n:8}` + `sonic-keyboard scope="document"` (`ArrowRight`→`next`, `ArrowLeft`→`prev`) + `sonic-gesture` (swipe) + `sonic-if dataProvider="deck" key="i" equals="3"` par diapositive ; `sonic-wake-lock auto` et `sonic-fullscreen` (bouton `for`) pour présenter ; numéro `sonic-value format="00"`. Diapositive : un seul message, titre ≥ 48 px, 16/9 via `aspect-ratio:16/9;width:min(100vw,177svh)`.
 
-## 6. Directions prêtes à l'emploi (palette de zone + polices)
-- **Éditorial papier** : fond #f3efe6, texte #1d1a16, accent #c2410c ; Fraunces 900 (titres) + Inter ; filets fins, beaucoup de blanc, images N&B.
-- **Nuit festival** : fond #0b0b12, texte #f4f1ea, accent #ff6a2b ; Fraunces ou Anton + Inter ; héros shader chaud.
-- **Suisse/institutionnel** : fond #ffffff, texte #111, accent #e30613 ; Inter Tight 800 serré ; grille 12 colonnes stricte, aucune ombre.
-- **Doux/associatif** : fond #fff8f1, texte #2a2320, accent #2f7d6d ; Fredoka + Nunito ; rayons 20–28 px, ombres larges et pâles.
-- **Brut/tech** : fond #f2f2f2, texte #0a0a0a, accent #0047ff ; Space Grotesk + JetBrains Mono ; bordures 2 px noires, zéro arrondi.
+## 6. Direction artistique
+Une vitrine a presque toujours sa propre identité : skill `directions` (palette de zone vérifiée, polices, motif signature, interdits), une seule fiche à lire. Charte ou `DESIGN.md` fourni : son import y est aussi.
 
 ## 7. Échapper au gabarit « landing »
 L'ordre type du §1 produit une page correcte mais attendue. Ajoute toujours UN motif signature décliné dans toute la page : une forme (pastille, découpe en biais par `clip-path:polygon(…)`, trame en `repeating-linear-gradient`), un jeu typographique (programme composé comme une affiche : horaires énormes en mono, noms en capitales serrées, ruptures d'alignement), ou une rupture de grille (un bloc qui déborde, `grid-column:1/-1`, une image décalée). Le motif réapparaît dans au moins 3 sections.
