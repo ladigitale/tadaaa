@@ -5386,6 +5386,10 @@
     {
       "name": "sonic-modular-macros",
       "props": {
+        "focus": {
+          "type": "boolean",
+          "description": "une seule macro à la fois, en grand, avec ce qu'elle donne à chaque bout ; à ouvrir au moment de modeler le son, dans un sonic-pop ou une modale"
+        },
         "words": {
           "type": "string",
           "description": "DP des textes traduits {\"texte français\": \"traduction\"} (le même pour les façades, macros et branchements) ; un texte absent reste en français, % = valeur"
